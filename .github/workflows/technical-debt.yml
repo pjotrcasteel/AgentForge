@@ -22,3 +22,12 @@ jobs:
       - run: docker build -t technical-debt-agent agents/technical-debt
       - run: docker run --rm technical-debt-agent --self-test
       - run: az bicep build --file agents/technical-debt/infra/main.bicep
+      - run: az bicep build --file agents/technical-debt/infra/durable.bicep
+      - name: Durable storage contract (Azurite)
+        run: |
+          docker run -d --name azurite -p 10000:10000 mcr.microsoft.com/azure-storage/azurite:3.35.0 azurite-blob --blobHost 0.0.0.0
+          for i in {1..30}; do
+            if curl -s http://127.0.0.1:10000/ >/dev/null; then break; fi
+            sleep 1
+          done
+          DEBT_TEST_STORAGE='UseDevelopmentStorage=true' dotnet run --project agents/technical-debt/src/TechnicalDebtAgent.csproj -c Release -- --storage-self-test

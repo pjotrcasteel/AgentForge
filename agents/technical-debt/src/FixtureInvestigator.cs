@@ -3,10 +3,13 @@ using System.Text.Json.Nodes;
 
 namespace AgentForge.TechnicalDebt;
 
-internal sealed record FixtureResult(int EvidenceCount, int Turns);
+internal sealed record FixtureResult(int EvidenceCount, int Turns, string Finding, string Evidence);
 
 internal static class FixtureInvestigator
 {
+    private const string Evidence = "Evidence E1 (synthetic): await database.SaveChangesAsync(); await broker.PublishAsync(orderCreated); "
+        + "The example has no shared commit or durable outgoing message record.";
+
     internal static async Task<FixtureResult> RunAsync(ResponsesGateway gateway, CancellationToken cancellationToken)
     {
         var history = new JsonArray(new JsonObject
@@ -63,8 +66,7 @@ internal static class FixtureInvestigator
                 {
                     ["type"] = "function_call_output",
                     ["call_id"] = id,
-                    ["output"] = "Evidence E1 (synthetic): await database.SaveChangesAsync(); await broker.PublishAsync(orderCreated); "
-                        + "The example has no shared commit or durable outgoing message record."
+                    ["output"] = Evidence
                 });
                 continue;
             }
@@ -74,13 +76,14 @@ internal static class FixtureInvestigator
                 .FirstOrDefault(item => item?["type"]?.GetValue<string>() == "output_text")?["text"]?.GetValue<string>();
             var finding = JsonNode.Parse(text ?? "") as JsonObject;
             var ids = finding?["evidenceIds"] as JsonArray;
+            var findingText = finding?["finding"]?.GetValue<string>();
             if (!evidenceRead || ids is not { Count: 1 } || ids[0]?.GetValue<string>() != "E1"
-                || string.IsNullOrWhiteSpace(finding?["finding"]?.GetValue<string>()))
+                || string.IsNullOrWhiteSpace(findingText) || findingText.Length > 4000)
             {
                 throw new InvalidOperationException("Missing or unsupported evidence citation.");
             }
 
-            return new FixtureResult(ids.Count, turn);
+            return new FixtureResult(ids.Count, turn, findingText, Evidence);
         }
 
         throw new InvalidOperationException("Investigation turn budget exhausted.");
