@@ -1,4 +1,4 @@
-name: Publish AgentForge Pages
+name: Publish ABI Pages
 
 on:
   push:

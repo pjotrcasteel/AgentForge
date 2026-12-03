@@ -20,15 +20,15 @@ public sealed class VsCodeIntegrationTests
             string mcp = await File.ReadAllTextAsync(Path.Combine(workspace, ".vscode", "mcp.json"),
                 TestContext.CancellationToken);
             using JsonDocument document = JsonDocument.Parse(mcp);
-            JsonElement server = document.RootElement.GetProperty("servers").GetProperty("agentforge");
+            JsonElement server = document.RootElement.GetProperty("servers").GetProperty("abi");
             Assert.AreEqual("stdio", server.GetProperty("type").GetString());
-            Assert.AreEqual("agentforge", server.GetProperty("command").GetString());
+            Assert.AreEqual("abi", server.GetProperty("command").GetString());
             Assert.AreEqual("mcp", server.GetProperty("args")[0].GetString());
             Assert.AreEqual("${workspaceFolder}", server.GetProperty("cwd").GetString());
 
-            string agent = await File.ReadAllTextAsync(Path.Combine(workspace, ".github", "agents", "agentforge.agent.md"),
+            string agent = await File.ReadAllTextAsync(Path.Combine(workspace, ".github", "agents", "abi.agent.md"),
                 TestContext.CancellationToken);
-            StringAssert.Contains(agent, "tools: ['agentforge/*']");
+            StringAssert.Contains(agent, "tools: ['abi/*']");
             StringAssert.Contains(agent, "does not edit files");
             StringAssert.Contains(agent, "preflight_task");
             StringAssert.Contains(output.ToString(), "Copilot workspace integration is ready");
@@ -70,9 +70,9 @@ public sealed class VsCodeIntegrationTests
             string portable = await File.ReadAllTextAsync(Path.Combine(workspace, ".mcp.json"),
                 TestContext.CancellationToken);
             using JsonDocument document = JsonDocument.Parse(portable);
-            Assert.AreEqual("agentforge", document.RootElement.GetProperty("mcpServers")
-                .GetProperty("agentforge").GetProperty("command").GetString());
-            Assert.IsTrue(File.Exists(Path.Combine(workspace, ".github", "agents", "agentforge.agent.md")));
+            Assert.AreEqual("abi", document.RootElement.GetProperty("mcpServers")
+                .GetProperty("abi").GetProperty("command").GetString());
+            Assert.IsTrue(File.Exists(Path.Combine(workspace, ".github", "agents", "abi.agent.md")));
         });
     }
 
@@ -93,7 +93,7 @@ public sealed class VsCodeIntegrationTests
             Assert.AreEqual(1, status);
             Assert.AreEqual("user-owned portable config", await File.ReadAllTextAsync(portablePath,
                 TestContext.CancellationToken));
-            Assert.IsFalse(File.Exists(Path.Combine(workspace, ".github", "agents", "agentforge.agent.md")));
+            Assert.IsFalse(File.Exists(Path.Combine(workspace, ".github", "agents", "abi.agent.md")));
         });
     }
 
@@ -102,7 +102,7 @@ public sealed class VsCodeIntegrationTests
     {
         await WithWorkspaceAsync(async workspace =>
         {
-            string path = Path.Combine(workspace, ".github", "agents", "agentforge.agent.md");
+            string path = Path.Combine(workspace, ".github", "agents", "abi.agent.md");
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             await File.WriteAllTextAsync(path, "user-owned agent", TestContext.CancellationToken);
             using var output = new StringWriter();
@@ -115,9 +115,50 @@ public sealed class VsCodeIntegrationTests
         });
     }
 
+    [TestMethod]
+    public async Task InitRefusesLegacyAgentWithoutOverwritingIt()
+    {
+        await WithWorkspaceAsync(async workspace =>
+        {
+            string path = Path.Combine(workspace, ".github", "agents", "agentforge.agent.md");
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            await File.WriteAllTextAsync(path, "legacy agent", TestContext.CancellationToken);
+            using var output = new StringWriter();
+
+            int status = await VsCodeIntegrationCommand.InstallAsync(workspace, output, TestContext.CancellationToken);
+
+            Assert.AreEqual(1, status);
+            StringAssert.Contains(output.ToString(), "Legacy AgentForge agent");
+            Assert.AreEqual("legacy agent", await File.ReadAllTextAsync(path, TestContext.CancellationToken));
+            Assert.IsFalse(File.Exists(Path.Combine(workspace, ".github", "agents", "abi.agent.md")));
+        });
+    }
+
+    [TestMethod]
+    [DataRow(".vscode/mcp.json")]
+    [DataRow(".mcp.json")]
+    public async Task InitRefusesLegacyMcpEntryWithoutOverwritingIt(string relativePath)
+    {
+        await WithWorkspaceAsync(async workspace =>
+        {
+            string path = Path.Combine(workspace, relativePath);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            const string legacy = "{\"servers\":{\"agentforge\":{\"command\":\"agentforge\"}}}";
+            await File.WriteAllTextAsync(path, legacy, TestContext.CancellationToken);
+            using var output = new StringWriter();
+
+            int status = await VsCodeIntegrationCommand.InstallAsync(workspace, output, TestContext.CancellationToken);
+
+            Assert.AreEqual(1, status);
+            StringAssert.Contains(output.ToString(), "Legacy AgentForge MCP configuration");
+            Assert.AreEqual(legacy, await File.ReadAllTextAsync(path, TestContext.CancellationToken));
+            Assert.IsFalse(File.Exists(Path.Combine(workspace, ".github", "agents", "abi.agent.md")));
+        });
+    }
+
     private static async Task WithWorkspaceAsync(Func<string, Task> test)
     {
-        string workspace = Path.Combine(Path.GetTempPath(), "agentforge-vscode-" + Guid.NewGuid().ToString("N"));
+        string workspace = Path.Combine(Path.GetTempPath(), "abi-vscode-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(workspace);
         try
         {

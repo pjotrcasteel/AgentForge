@@ -42,8 +42,8 @@ public sealed class VsCodeDoctorTests
                 () => false, TestContext.CancellationToken);
 
             Assert.AreEqual(2, status);
-            StringAssert.Contains(output.ToString(), "agentforge vscode init");
-            StringAssert.Contains(output.ToString(), "agentforge setup");
+            StringAssert.Contains(output.ToString(), "abi vscode init");
+            StringAssert.Contains(output.ToString(), "abi setup");
             StringAssert.Contains(output.ToString(), "CLI available on PATH: no");
             StringAssert.Contains(output.ToString(), "Readiness: ACTION REQUIRED");
             Assert.IsFalse(Directory.Exists(Path.Combine(workspace, ".github")));
@@ -60,7 +60,7 @@ public sealed class VsCodeDoctorTests
             await SaveConfiguredModelAsync(store);
             string path = Path.Combine(workspace, ".vscode", "mcp.json");
             string altered = (await File.ReadAllTextAsync(path, TestContext.CancellationToken))
-                .Replace("\"command\": \"agentforge\"", "\"command\": \"unknown\"", StringComparison.Ordinal);
+                .Replace("\"command\": \"abi\"", "\"command\": \"unknown\"", StringComparison.Ordinal);
             await File.WriteAllTextAsync(path, altered, TestContext.CancellationToken);
             using var output = new StringWriter();
 
@@ -103,7 +103,7 @@ public sealed class VsCodeDoctorTests
             await InstallAsync(workspace);
             await SaveConfiguredModelAsync(store);
             await File.WriteAllTextAsync(Path.Combine(workspace, ".mcp.json"),
-                "{\"mcpServers\":{\"agentforge\":{\"command\":\"agentforge\",\"args\":[\"mcp\"]}}}",
+                "{\"mcpServers\":{\"abi\":{\"command\":\"abi\",\"args\":[\"mcp\"]}}}",
                 TestContext.CancellationToken);
             using var output = new StringWriter();
 
@@ -111,7 +111,7 @@ public sealed class VsCodeDoctorTests
                 () => true, TestContext.CancellationToken);
 
             Assert.AreEqual(2, status);
-            StringAssert.Contains(output.ToString(), "duplicate AgentForge servers");
+            StringAssert.Contains(output.ToString(), "duplicate ABI servers");
         });
     }
 
@@ -201,7 +201,7 @@ public sealed class VsCodeDoctorTests
 
     private static async Task WithWorkspaceAsync(Func<string, AgentForgeSettingsStore, Task> test)
     {
-        string directory = Path.Combine(Path.GetTempPath(), "agentforge-doctor-" + Guid.NewGuid().ToString("N"));
+        string directory = Path.Combine(Path.GetTempPath(), "abi-doctor-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         try
         {

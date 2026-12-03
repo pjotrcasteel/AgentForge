@@ -157,7 +157,7 @@ public sealed class CopilotStatusCommandTests
 
     private static async Task WithStoreAsync(Func<AgentForgeSettingsStore, Task> run)
     {
-        string directory = Path.Combine(Path.GetTempPath(), "agentforge-copilot-status-" + Guid.NewGuid().ToString("N"));
+        string directory = Path.Combine(Path.GetTempPath(), "abi-copilot-status-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         try
         {

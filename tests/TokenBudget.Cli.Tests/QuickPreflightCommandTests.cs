@@ -230,7 +230,7 @@ public sealed class QuickPreflightCommandTests
 
     private static async Task WithStore(Func<AgentForgeSettingsStore, string, Task> test)
     {
-        string directory = Path.Combine(Path.GetTempPath(), "agentforge-quick-" + Guid.NewGuid().ToString("N"));
+        string directory = Path.Combine(Path.GetTempPath(), "abi-quick-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         try
         {

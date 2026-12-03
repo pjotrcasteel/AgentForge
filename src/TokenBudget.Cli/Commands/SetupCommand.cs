@@ -14,7 +14,7 @@ internal static class SetupCommand
         try
         {
             AgentForgeSettings previous = await store.LoadAsync();
-            await output.WriteLineAsync("AgentForge setup (press Enter to keep a suggested value)");
+            await output.WriteLineAsync("ABI setup (press Enter to keep a suggested value)");
             await output.WriteLineAsync("No passwords, API keys or prompt content are stored.");
 
             string providerText = await ReadAsync(input, output, "Provider (copilot/openai/anthropic/codex/chatgpt)",
@@ -66,13 +66,13 @@ internal static class SetupCommand
             var settings = new AgentForgeSettings(provider, model, account, allowance, consumed, livePricing, observed);
             await store.SaveAsync(settings);
             await output.WriteLineAsync("Saved preferences to " + store.FilePath);
-            await output.WriteLineAsync("Next: agentforge \"Refactor the lighting engine\"");
+            await output.WriteLineAsync("Next: abi \"Refactor the lighting engine\"");
             return 0;
         }
         catch (Exception exception) when (exception is ArgumentException or FormatException or IOException or
             InvalidDataException or UnauthorizedAccessException)
         {
-            await output.WriteLineAsync("AgentForge setup: " + exception.Message);
+            await output.WriteLineAsync("ABI setup: " + exception.Message);
             return 1;
         }
     }

@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="AgentForge is a .NET 10 AI engineering advisor for prompt scope, token forecasts, and provider-aware budgets.">
+  <meta name="description" content="ABI is a .NET 10 AI engineering advisor for prompt scope, token forecasts, and provider-aware budgets.">
   <meta name="theme-color" content="#0d1117">
-  <title>AgentForge — Build with a budget</title>
+  <title>ABI — AI Budget Intelligence</title>
   <style>
     :root {
       color-scheme: dark;
@@ -128,7 +128,7 @@
 <body>
   <div class="shell">
     <header>
-      <a class="brand" href="#top"><span class="mark" aria-hidden="true">◆</span>AgentForge</a>
+      <a class="brand" href="#top"><span class="mark" aria-hidden="true">◆</span>ABI</a>
       <nav aria-label="Main navigation">
         <a href="#features">Features</a>
         <a href="#example">Example</a>
@@ -139,10 +139,10 @@
     </header>
     <main id="top">
       <section class="hero" aria-labelledby="hero-heading">
-        <span class="eyebrow">v1.3 preview · VS Code Copilot integration · Offline by default</span>
+        <span class="eyebrow">v1.8 preview · Cloud agent planned · Local integration available</span>
         <h1 id="hero-heading">Build confidently.<br><span class="shine">Know the budget.</span></h1>
         <p class="intro">
-          AgentForge examines an AI development task before you run it.
+          ABI examines an AI development task before you run it.
           Get token forecasts, provider-specific budget advice, scope warnings, and a clearer executable prompt.
         </p>
         <div class="actions">
@@ -152,7 +152,7 @@
       </section>
       <section id="features" aria-labelledby="features-heading">
         <h2 class="section-title" id="features-heading">One prompt. Useful decisions.</h2>
-        <p class="subtle">AgentForge separates workload forecasting from provider billing so the numbers mean what they say.</p>
+        <p class="subtle">ABI separates workload forecasting from provider billing so the numbers mean what they say.</p>
         <div class="grid">
           <article class="card">
             <div class="glyph" aria-hidden="true">◇</div>
@@ -175,11 +175,11 @@
         <div>
           <h2 class="section-title" id="example-heading">Ask before you execute.</h2>
           <p class="subtle">A broad instruction like “Refactor the lighting engine” can consume substantial context without a clear definition of done.</p>
-          <p>AgentForge recommends a bounded first milestone, explicit tests and dependency checks.</p>
+          <p>ABI recommends a bounded first milestone, explicit tests and dependency checks.</p>
           <p class="note">The output is advisory. An estimate never authorizes execution or bypasses human approval.</p>
         </div>
         <div>
-          <pre><code>agentforge "Refactor the lighting engine"
+          <pre><code>abi "Refactor the lighting engine"
 
 Token forecast
   P10      21,010
@@ -194,22 +194,22 @@ Action: define files and acceptance tests</code></pre>
       </section>
       <section id="install" aria-labelledby="install-heading">
         <h2 class="section-title" id="install-heading">One task in VS Code Copilot Chat.</h2>
-        <p class="subtle">The v1.3 preview includes a read-only Copilot custom agent backed by AgentForge's local MCP server. After installing the .NET 10 tool, configure it once in your development workspace:</p>
+        <p class="subtle">The current preview includes a read-only Copilot custom agent backed by ABI's local MCP server. After installing the .NET 10 tool, configure it once in your development workspace:</p>
         <pre><code><span class="comment"># One-time settings: provider, model, optional allowance</span>
-agentforge setup
+abi setup
 
 <span class="comment"># From your VS Code project folder, once per workspace</span>
-agentforge vscode init
+abi vscode init
 
 <span class="comment"># Check configuration without contacting a provider</span>
-agentforge doctor
+abi doctor
 
 <span class="comment"># Optional live account/model lookup; asks for consent</span>
-agentforge copilot status
+abi copilot status
 
-<span class="comment"># Then select AgentForge in Copilot Chat and simply ask:</span>
+<span class="comment"># Then select ABI in Copilot Chat and simply ask:</span>
 Refactor the lighting engine</code></pre>
-        <p class="subtle">Download the packaged v1.3 tool from the <a href="https://github.com/pjotrcasteel/AgentForge/actions/runs/41535830332">successful CI run</a> and follow the <a href="https://github.com/pjotrcasteel/AgentForge/blob/main/docs/VSCODE_COPILOT.md">VS Code installation guide</a>. You can also use <code>agentforge "Your task"</code> directly from a terminal.</p>
+        <p class="subtle">Download the packaged ABI tool from the <a href="https://github.com/pjotrcasteel/AgentForge/actions/workflows/ci.yml">latest successful v1.8 CI run</a> and follow the <a href="https://github.com/pjotrcasteel/AgentForge/blob/main/docs/VSCODE_COPILOT.md">VS Code installation guide</a>. You can also use <code>abi "Your task"</code> directly from a terminal.</p>
         <div class="detail">
           <p><strong>Private by default.</strong><br><span class="subtle">The preflight does not upload prompt content, invoke a paid reviewer or execute code.</span></p>
           <p><strong>Honest about uncertainty.</strong><br><span class="subtle">Missing or stale prices and quotas remain unknown, not zero. Forecasts are not yet empirically calibrated.</span></p>
@@ -220,7 +220,7 @@ Refactor the lighting engine</code></pre>
       <section aria-labelledby="status-heading">
         <h2 class="section-title" id="status-heading">Project status</h2>
         <table>
-          <thead><tr><th>v1.3 preview verification</th><th>Result</th></tr></thead>
+          <thead><tr><th>Historical v1.3 baseline verification</th><th>Result</th></tr></thead>
           <tbody>
             <tr><td>Projects compiled in Release</td><td>17 / 17</td></tr>
             <tr><td>MSTest cases passed</td><td>206</td></tr>
@@ -237,7 +237,7 @@ Refactor the lighting engine</code></pre>
       </section>
     </main>
     <footer>
-      <span>AgentForge · TokenBudget · Developed by Pjotr Casteel</span>
+      <span>ABI · AI Budget Intelligence · Developed by Pjotr Casteel</span>
       <a href="https://github.com/pjotrcasteel/AgentForge">Source and roadmap</a>
     </footer>
   </div>

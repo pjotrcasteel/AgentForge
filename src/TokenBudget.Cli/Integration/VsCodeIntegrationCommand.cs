@@ -3,16 +3,16 @@ using System.Text;
 
 namespace TokenBudget.Cli;
 
-/// <summary>Installs an explicit, read-only AgentForge Copilot agent in one chosen workspace.</summary>
+/// <summary>Installs an explicit, read-only ABI Copilot agent in one chosen workspace.</summary>
 internal static class VsCodeIntegrationCommand
 {
-    private const string AgentResourceName = "AgentForge.CopilotAgent";
+    private const string AgentResourceName = "ABI.CopilotAgent";
     private const string McpConfiguration = """
         {
           "servers": {
-            "agentforge": {
+            "abi": {
               "type": "stdio",
-              "command": "agentforge",
+              "command": "abi",
               "args": ["mcp"],
               "cwd": "${workspaceFolder}"
             }
@@ -22,8 +22,8 @@ internal static class VsCodeIntegrationCommand
     private const string PortableMcpConfiguration = """
         {
           "mcpServers": {
-            "agentforge": {
-              "command": "agentforge",
+            "abi": {
+              "command": "abi",
               "args": ["mcp"],
               "cwd": "${workspaceFolder}"
             }
@@ -40,7 +40,7 @@ internal static class VsCodeIntegrationCommand
 
         if (args.Length != 2 || !string.Equals(args[1], "init", StringComparison.OrdinalIgnoreCase))
         {
-            Console.Error.WriteLine("Use: agentforge vscode init | agentforge vscode doctor (from the workspace root).");
+            Console.Error.WriteLine("Use: abi vscode init | abi vscode doctor (from the workspace root).");
             return Task.FromResult(1);
         }
 
@@ -58,21 +58,38 @@ internal static class VsCodeIntegrationCommand
                 throw new DirectoryNotFoundException("Workspace directory does not exist: " + root);
             }
 
-            string agentPath = Path.Combine(root, ".github", "agents", "agentforge.agent.md");
+            string agentPath = Path.Combine(root, ".github", "agents", "abi.agent.md");
             string vscodeServerPath = Path.Combine(root, ".vscode", "mcp.json");
+            string legacyAgentPath = Path.Combine(root, ".github", "agents", "agentforge.agent.md");
+            string portablePath = Path.Combine(root, ".mcp.json");
             string serverPath = vscodeServerPath;
             string agentContent = ReadAgentDefinition();
             string serverContent = McpConfiguration + "\n";
 
-            EnsureNoLinkedPaths(root, agentPath, vscodeServerPath, vscodeServerPath);
+            EnsureNoLinkedPaths(root, agentPath, vscodeServerPath, portablePath);
+            EnsureNoLinkedPaths(root, legacyAgentPath, vscodeServerPath, portablePath);
+            if (File.Exists(legacyAgentPath))
+            {
+                throw new IOException("Legacy AgentForge agent detected. Review and remove it before installing ABI: " + legacyAgentPath);
+            }
+
+            foreach (string config in new[] { vscodeServerPath, portablePath })
+            {
+                if (File.Exists(config) && (await File.ReadAllTextAsync(config, cancellationToken))
+                    .Contains("\"agentforge\"", StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new IOException("Legacy AgentForge MCP configuration detected. Review and remove its server entry before installing ABI: " + config);
+                }
+            }
+
             if (File.Exists(vscodeServerPath))
             {
                 string existing = await File.ReadAllTextAsync(vscodeServerPath, cancellationToken);
                 if (!string.Equals(existing, serverContent, StringComparison.Ordinal))
                 {
-                    if (existing.Contains("\"agentforge\"", StringComparison.OrdinalIgnoreCase))
+                    if (existing.Contains("\"abi\"", StringComparison.OrdinalIgnoreCase))
                     {
-                        throw new IOException("An AgentForge MCP server is already configured differently: " + vscodeServerPath);
+                        throw new IOException("An ABI MCP server is already configured differently: " + vscodeServerPath);
                     }
 
                     // VS Code also supports a separate portable root configuration; preserve other servers as-is.
@@ -88,19 +105,19 @@ internal static class VsCodeIntegrationCommand
             await WriteIfAbsentAsync(agentPath, agentContent, cancellationToken);
             await WriteIfAbsentAsync(serverPath, serverContent, cancellationToken);
 
-            await output.WriteLineAsync("AgentForge Copilot workspace integration is ready:");
+            await output.WriteLineAsync("ABI Copilot workspace integration is ready:");
             await output.WriteLineAsync("  " + agentPath);
             await output.WriteLineAsync("  " + serverPath);
-            await output.WriteLineAsync("VS Code: trust your workspace, start the agentforge MCP server, select AgentForge in Copilot Chat.");
+            await output.WriteLineAsync("VS Code: trust your workspace, start the abi MCP server, select ABI in Copilot Chat.");
             await output.WriteLineAsync("Example: Refactor the lighting engine");
-            await output.WriteLineAsync("The MCP configuration requires the 'agentforge' .NET tool on PATH.");
-            await output.WriteLineAsync("Next: agentforge doctor");
+            await output.WriteLineAsync("The MCP configuration requires the 'abi' .NET tool on PATH.");
+            await output.WriteLineAsync("Next: abi doctor");
             return 0;
         }
         catch (Exception exception) when (exception is ArgumentException or IOException or
             UnauthorizedAccessException or InvalidOperationException)
         {
-            await output.WriteLineAsync("AgentForge VS Code integration: " + exception.Message);
+            await output.WriteLineAsync("ABI VS Code integration: " + exception.Message);
             return 1;
         }
     }
@@ -144,7 +161,7 @@ internal static class VsCodeIntegrationCommand
             StringComparison.Ordinal))
         {
             throw new IOException("Existing file differs and was not overwritten: " + path +
-                ". Merge the AgentForge server/agent definition manually if needed.");
+                ". Merge the ABI server/agent definition manually if needed.");
         }
     }
 

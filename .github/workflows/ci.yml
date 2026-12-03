@@ -17,15 +17,15 @@ jobs:
         run: dotnet build TokenBudget.slnx --no-restore -c Release -m:1
       - name: Test
         run: dotnet test TokenBudget.slnx --no-build -c Release -m:1 --verbosity normal
-      - name: Pack AgentForge tool
+      - name: Pack ABI tool
         run: dotnet pack src/TokenBudget.Cli/TokenBudget.Cli.csproj --no-build -c Release --output artifacts
-      - name: Install packaged AgentForge tool
-        run: dotnet tool install --tool-path .\artifacts\tool-smoke --add-source .\artifacts AgentForge.TokenBudget.Cli --version 1.3.0-preview.1
+      - name: Install packaged ABI tool
+        run: dotnet tool install --tool-path .\artifacts\tool-smoke --add-source .\artifacts ABI.TokenBudget.Cli --version 1.8.0-preview.1
       - name: Verify MCP startup, tool discovery and one-prompt preflight
-        run: python scripts/smoke_mcp.py .\artifacts\tool-smoke\agentforge.exe
+        run: python scripts/smoke_mcp.py .\artifacts\tool-smoke\abi.exe
       - name: Upload installable tool
         uses: actions/upload-artifact@v4
         with:
-          name: agentforge-dotnet10-tool-preview
+          name: abi-dotnet10-tool-preview
           path: artifacts/*.nupkg
           if-no-files-found: error

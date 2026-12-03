@@ -5,7 +5,7 @@ using TokenBudget.Cli.Configuration;
 
 namespace TokenBudget.Cli;
 
-/// <summary>Single-prompt MCP facade over the same deterministic engine as the AgentForge CLI.</summary>
+/// <summary>Single-prompt MCP facade over the same deterministic engine as the ABI CLI.</summary>
 [McpServerToolType]
 public static class AgentForgeMcpTools
 {

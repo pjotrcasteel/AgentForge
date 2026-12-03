@@ -2,7 +2,7 @@
 
 namespace TokenBudget.Application;
 
-/// <summary>A reviewable next-milestone packet; completion is asserted by the caller, not verified by AgentForge.</summary>
+/// <summary>A reviewable next-milestone packet; completion is asserted by the caller, not verified by ABI.</summary>
 public sealed record PlanSlice(string MilestoneId, string Prompt, int OriginalCharacters);
 
 /// <summary>Extracts one milestone from an explicitly structured plan without executing or rewriting requirements.</summary>
@@ -51,7 +51,7 @@ public sealed partial class PlanSlicePlanner
 
         string shared = string.Join('\n', lines[..stages[0].StartLine]);
         string body = string.Join('\n', lines[next.StartLine..next.EndLine]);
-        string boundary = "# AgentForge slice candidate\n" +
+        string boundary = "# ABI slice candidate\n" +
             "Review this packet against the full source plan before execution. Confirm that all cross-cutting requirements and prerequisite evidence are present.\n" +
             $"Current execution scope: ONLY milestone {next.Id}. Do not start omitted milestones.\n" +
             "Completion is caller-reported, not independently verified. Preserve all tests, acceptance criteria, visual proof and approval gates. " +

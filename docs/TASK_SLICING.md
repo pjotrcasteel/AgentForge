@@ -1,6 +1,6 @@
 # Dependency-safe task slicing
 
-Use AgentForge to extract one reviewable milestone from a deliberately structured Markdown plan. No model or SDK call is made by the slice command.
+Use ABI to extract one reviewable milestone from a deliberately structured Markdown plan. No model or SDK call is made by the slice command.
 
 ## Plan format
 
@@ -36,19 +36,19 @@ Run integration tests and record evidence.
 ## Workflow (PowerShell)
 
 ```powershell
-agentforge slice .\plan.md > .\next.md
+abi slice .\plan.md > .\next.md
 # Inspect next.md and verify it against the full plan.
-agentforge preflight .\next.md
+abi preflight .\next.md
 ```
 
 After M1 has actually completed, including required tests and approvals:
 
 ```powershell
-agentforge slice .\plan.md --completed M1 > .\next.md
-agentforge preflight .\next.md
+abi slice .\plan.md --completed M1 > .\next.md
+abi preflight .\next.md
 ```
 
-Always supply the complete set of finished milestone IDs on each invocation, not only the last ID. AgentForge checks that reported completion is dependency-closed; it does not verify completion or approval evidence. Ready milestones are selected in original document order. The original source is never changed. Use a separate output file, not the original plan path.
+Always supply the complete set of finished milestone IDs on each invocation, not only the last ID. ABI checks that reported completion is dependency-closed; it does not verify completion or approval evidence. Ready milestones are selected in original document order. The original source is never changed. Use a separate output file, not the original plan path.
 
 The candidate contains the shared text and selected milestone text with line endings normalized to LF, plus an explicit scope and review contract. It does not summarize or rewrite the selected content. The candidate goes to stdout; diagnostics go to stderr. Exit code 0 means a candidate was generated, not that it is approved or within budget. Exit 2 means all milestones were reported complete; exit 1 means invalid input. No packet is emitted in either case.
 

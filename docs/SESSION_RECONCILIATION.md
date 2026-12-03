@@ -1,6 +1,6 @@
 # Provider session reconciliation — v0.7
 
-AgentForge now has a **local, opt-in, metrics-only** ledger for cumulative provider session usage. It is a separate pipeline from the original Codex JSONL run importer and from ephemeral Copilot per-call usage events.
+ABI now has a **local, opt-in, metrics-only** ledger for cumulative provider session usage. It is a separate pipeline from the original Codex JSONL run importer and from ephemeral Copilot per-call usage events.
 
 ## Data flow and ownership
 

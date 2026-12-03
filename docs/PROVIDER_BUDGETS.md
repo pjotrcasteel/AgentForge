@@ -1,6 +1,6 @@
 # Provider-aware budgeting (v0.6 foundation through v0.9 live diagnostics)
 
-TokenBudget/AgentForge now separates provider-neutral `EstimateReport` token scenarios from billing policy and provider-specific ledgers. It estimates token categories independently, then prices those scenarios in the selected provider's unit. Quantiles for input and output are computed independently; their sum is conservative but is not the P90 of a directly sampled joint cost distribution. Historical outcomes are still needed to calibrate confidence.
+TokenBudget/ABI now separates provider-neutral `EstimateReport` token scenarios from billing policy and provider-specific ledgers. It estimates token categories independently, then prices those scenarios in the selected provider's unit. Quantiles for input and output are computed independently; their sum is conservative but is not the P90 of a directly sampled joint cost distribution. Historical outcomes are still needed to calibrate confidence.
 
 ## Project ownership
 
@@ -23,7 +23,7 @@ TokenBudget/AgentForge now separates provider-neutral `EstimateReport` token sce
 - **Premium interactions**: `account.getQuota` commonly reports `premium_interactions` counts and reset metadata. Those are not silently converted into AI credits. Legacy request-based billing therefore remains **cost unknown** until a compatible request-count forecaster and charging rules exist.
 - **USD**: separately configured OpenAI/Anthropic API prices by input/output/cache category, plus optionally configured non-token charges. Price lists are not treated as static universal defaults. This is metered API usage, not subscription charges.
 - **ChatGPT/Codex subscriptions**: advisory quota units only. Without an authoritative live metering API, no exact credit conversion is claimed. An unknown allowance is never reported as zero.
-- **AgentForge's optional reviewer**: an external OpenAI API call uses a *separate* OpenAI account/budget. The `budget` command does not invoke it, so its additional future cost is **unmeasured**, not added to GitHub credits. Reviewers cannot alter deterministic decisions.
+- **ABI's optional reviewer**: an external OpenAI API call uses a *separate* OpenAI account/budget. The `budget` command does not invoke it, so its additional future cost is **unmeasured**, not added to GitHub credits. Reviewers cannot alter deterministic decisions.
 
 `BudgetSnapshot` records allowance, used, explicitly reported remaining, reset date, source and timestamp. A negative balance is rejected, a missing balance remains unknown, an expired reset period is stale, and the `-1` unlimited sentinel is represented as `Unlimited`, not a negative allowance.
 

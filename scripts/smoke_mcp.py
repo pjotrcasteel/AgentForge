@@ -1,4 +1,4 @@
-"""Exercise the packaged AgentForge CLI over the MCP stdio wire protocol.
+"""Exercise the packaged ABI CLI over the MCP stdio wire protocol.
 
 This runs only in CI against the freshly installed .NET tool. It uses the
 Python standard library, never sends prompt content outside the local process,
@@ -17,7 +17,7 @@ from pathlib import Path
 
 def main() -> None:
     if len(sys.argv) != 2:
-        raise SystemExit("Usage: smoke_mcp.py <agentforge-executable>")
+        raise SystemExit("Usage: smoke_mcp.py <abi-executable>")
 
     executable = Path(sys.argv[1]).resolve(strict=True)
     process = subprocess.Popen(
@@ -63,7 +63,7 @@ def main() -> None:
             {
                 "protocolVersion": "2025-11-25",
                 "capabilities": {},
-                "clientInfo": {"name": "agentforge-ci-smoke", "version": "1.0"},
+                "clientInfo": {"name": "abi-ci-smoke", "version": "1.0"},
             },
         )
         assert "protocolVersion" in initialized, initialized
@@ -71,7 +71,7 @@ def main() -> None:
 
         available = request(2, "tools/list")
         tools = [tool["name"] for tool in available.get("tools", [])]
-        assert "preflight_task" in tools, f"AgentForge MCP tool missing: {tools}"
+        assert "preflight_task" in tools, f"ABI MCP tool missing: {tools}"
 
         result = request(
             3,
@@ -93,10 +93,10 @@ def main() -> None:
 
     # The installed CLI must route the new doctor command, report missing
     # configuration conservatively, and avoid creating a settings file.
-    with tempfile.TemporaryDirectory(prefix="agentforge-doctor-") as workspace:
+    with tempfile.TemporaryDirectory(prefix="abi-doctor-") as workspace:
         settings = Path(workspace) / "preferences.json"
         environment = os.environ.copy()
-        environment["AGENTFORGE_CONFIG_PATH"] = str(settings)
+        environment["ABI_CONFIG_PATH"] = str(settings)
         doctor = subprocess.run(
             [str(executable), "doctor"],
             cwd=workspace,
@@ -108,7 +108,7 @@ def main() -> None:
         )
         assert doctor.returncode == 2, doctor.stdout + doctor.stderr
         assert "Readiness: ACTION REQUIRED" in doctor.stdout, doctor.stdout
-        assert "agentforge vscode init" in doctor.stdout, doctor.stdout
+        assert "abi vscode init" in doctor.stdout, doctor.stdout
         assert not settings.exists(), "Doctor must never save configuration"
         print("CLI smoke passed: read-only doctor reports missing setup.")
 

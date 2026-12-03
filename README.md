@@ -1,16 +1,16 @@
-# AgentForge / TokenBudget
+# ABI — AI Budget Intelligence
 
 A **read-only, provider-neutral .NET 10 token-budget preflight** for AI coding plans and agent workflows.
 
-**Development status (v1.3 preview, November 2, 2026):** an easy-to-use `agentforge` .NET 10 tool, backed by provider-aware forecasting, account-isolated usage reconciliation, conservative calibration diagnostics, and a consent-gated Copilot SDK account probe. VS Code Copilot's custom agent and MCP integration passed installed-tool protocol verification in Windows CI. v1.2 adds `agentforge doctor`, a read-only workspace/model/PATH/credit-preference health check. The [v1.3 Windows CI run](https://github.com/pjotrcasteel/AgentForge/actions/runs/41535830332) passed **17 Release projects, zero compiler warnings, 206 MSTest cases, the packaged MCP invocation, installed-tool doctor and Copilot-status consent-refusal smoke test**. v1.3 adds `agentforge copilot status`: an explicitly consented SDK pricing/quota check using previously saved preferences, with original credit-observation timestamps preserved. First use inside a signed-in VS Code Copilot session and authenticated account billing verification remain pending. See [VS Code Copilot integration](docs/VSCODE_COPILOT.md), [v1.0 release notes](docs/RELEASE_v1.0.md), [provider-aware billing](docs/PROVIDER_BUDGETS.md), and [session reconciliation](docs/SESSION_RECONCILIATION.md). Forecasts remain advisory: no real completed-agent calibration dataset is available.
+**Development status (v1.8 preview):** ABI is a dedicated AI-budget intelligence agent and reusable .NET 10 engine. It forecasts AI consumption, advises on budget and model cost, isolates execution scope, and reconciles forecasts against actual usage. Its intended next deployment is an authenticated cloud agent, with remote MCP and optional local clients; the current implementation is local, offline by default, and advisory. The cloud agent is not deployed yet. See [cloud product scope](docs/ABI_CLOUD_SCOPE.md), [implementation history](docs/IMPLEMENTATION_STATUS.md) and [VS Code integration](docs/VSCODE_COPILOT.md). Live provider acceptance and measured savings remain pending.
 
 ## Predicted versus actual consumption
 
-Save a metrics-only forecast before execution with `agentforge forecast .\plan.md --output .\private-data\forecast.json`. After the same task completes, link an explicitly completed cumulative session snapshot using `agentforge reconcile`. See [forecast reconciliation](docs/FORECAST_RECONCILIATION.md) for the workflow, privacy boundaries and evidence limitations.
+Save a metrics-only forecast before execution with `abi forecast .\plan.md --output .\private-data\forecast.json`. After the same task completes, link an explicitly completed cumulative session snapshot using `abi reconcile`. See [forecast reconciliation](docs/FORECAST_RECONCILIATION.md) for the workflow, privacy boundaries and evidence limitations.
 
 ## Dependency-safe task slicing
 
-For a large, explicitly structured Markdown plan, run `agentforge slice .\plan.md` to generate the next reviewable milestone packet. Once its prerequisites, tests and required approvals are actually complete, pass the complete set of finished IDs with `--completed M1,M2`. Review the packet against the original plan and preflight it separately before execution. See [task slicing](docs/TASK_SLICING.md) for the required format, dependency checks and limitations.
+For a large, explicitly structured Markdown plan, run `abi slice .\plan.md` to generate the next reviewable milestone packet. Once its prerequisites, tests and required approvals are actually complete, pass the complete set of finished IDs with `--completed M1,M2`. Review the packet against the original plan and preflight it separately before execution. See [task slicing](docs/TASK_SLICING.md) for the required format, dependency checks and limitations.
 
 ## Quick start — one task, no long argument list
 
@@ -32,19 +32,19 @@ Or use a Markdown milestone plan (no ten-option invocation):
 dotnet run --project .\src\TokenBudget.Cli -- preflight .\examples\wyrmforge-g6-budget-plan.md
 ```
 
-For the shortest commands, install the v1.3 preview NuGet **tool package supplied with the release** from the directory containing its `.nupkg` (not yet published to NuGet.org):
+For the shortest commands, install the v1.8 preview NuGet **tool package supplied with the release** from the directory containing its `.nupkg` (not yet published to NuGet.org):
 
 ```powershell
-dotnet tool install --global --add-source .\downloads AgentForge.TokenBudget.Cli --version 1.3.0-preview.1
-agentforge setup
-agentforge "Refactor the lighting engine"
-agentforge preflight .\examples\wyrmforge-g6-budget-plan.md
-agentforge
+dotnet tool install --global --add-source .\downloads ABI.TokenBudget.Cli --version 1.8.0-preview.1
+abi setup
+abi "Refactor the lighting engine"
+abi preflight .\examples\wyrmforge-g6-budget-plan.md
+abi
 ```
 
-To use the same deterministic preflight inside **GitHub Copilot Chat in VS Code**, open the target project folder and run `agentforge vscode init` once. Select **AgentForge** from Copilot's agent picker and enter a single task like `Refactor the lighting engine`. This installs a read-only MCP-backed custom agent; it never auto-executes the task. See the [VS Code setup guide](docs/VSCODE_COPILOT.md) for installing the tool and verifying its first call.
+To use the same deterministic preflight inside **GitHub Copilot Chat in VS Code**, open the target project folder and run `abi vscode init` once. Select **ABI** from Copilot's agent picker and enter a single task like `Refactor the lighting engine`. This installs a read-only MCP-backed custom agent; it never auto-executes the task. See the [VS Code setup guide](docs/VSCODE_COPILOT.md) for installing the tool and verifying its first call.
 
-Run `agentforge doctor` to check local VS Code readiness. When you want to inspect current SDK billing signals, run `agentforge copilot status` and confirm the live read-only query. Your configured account label is not proof of the SDK identity, and any saved credits retain their original observation date.\n\nThe final command prompts you for a task interactively. `agentforge --help` lists advanced capabilities. You can also run `agentforge check "..."` as an alias for `preflight`. Installation requires a .NET 10 runtime; the packaged tool includes the Copilot SDK's large multi-platform runtime assets, so its download is substantially larger than the source-only project.
+Run `abi doctor` to check local VS Code readiness. When you want to inspect current SDK billing signals, run `abi copilot status` and confirm the live read-only query. Your configured account label is not proof of the SDK identity, and any saved credits retain their original observation date.\n\nThe final command prompts you for a task interactively. `abi --help` lists advanced capabilities. You can also run `abi check "..."` as an alias for `preflight`. Installation requires a .NET 10 runtime; the packaged tool includes the Copilot SDK's large multi-platform runtime assets, so its download is substantially larger than the source-only project.
 
 ## GitHub repository and Pages
 
@@ -52,11 +52,11 @@ The public repository is **[pjotrcasteel/AgentForge](https://github.com/pjotrcas
 
 - `.github/workflows/ci.yml` for Windows .NET 10 Release build and MSTest verification.
 - `.github/workflows/pages.yml` for publishing the static website from `docs/` on `main`.
-- `docs/index.html` for the responsive AgentForge introduction and CLI quick start.
+- `docs/index.html` for the responsive ABI introduction and CLI quick start.
 
 The source is published. To activate the website for the first time, choose **GitHub Actions** as the Pages deployment source under [Settings → Pages](https://github.com/pjotrcasteel/AgentForge/settings/pages). The Pages workflow then publishes the site on changes to `docs/`. The initial Pages run failed because the repository did not yet have Pages enabled; after changing the setting, rerun the Pages workflow or push a documentation update. The site describes the estimator; it does **not** run estimation in the browser or expose the local API to the internet.
 
-These workflow files do not grant AgentForge permission to access credentials or run provider-paid AI tasks. The main application remains offline-by-default.
+These workflow files do not grant ABI permission to access credentials or run provider-paid AI tasks. The main application remains offline-by-default.
 
 By default, preflight **does not upload prompts, invoke a paid reviewer or execute an AI coding task**. The token forecast and prompt-quality guidance work offline. Exact provider costs stay **unknown** until valid model prices and billing details are available; absent or stale balances never mean zero credits. You can explicitly opt in to local Copilot SDK model-pricing lookup during setup, but that still does not submit the task content. The 30,000-credit example represents an account-reported allowance, not a universal plan default.
 

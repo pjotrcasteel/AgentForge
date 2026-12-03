@@ -2,7 +2,7 @@
 
 namespace TokenBudget.Cli.Configuration;
 
-/// <summary>User-scoped, non-secret defaults for a one-argument AgentForge preflight.</summary>
+/// <summary>User-scoped, non-secret defaults for a one-argument ABI preflight.</summary>
 internal sealed record AgentForgeSettings(
     BillingProvider Provider,
     string ModelId,
@@ -20,7 +20,7 @@ internal sealed record AgentForgeSettings(
             string.IsNullOrWhiteSpace(AccountId) || AccountId.Length > 128 || MonthlyAllowance is < 0 || AlreadyUsed is < 0 ||
             (AllowLiveCopilotPricing && Provider != BillingProvider.GitHubCopilot))
         {
-            throw new ArgumentException("Invalid AgentForge settings. Use 'agentforge setup' to correct them.");
+            throw new ArgumentException("Invalid ABI settings. Use 'abi setup' to correct them.");
         }
     }
 }

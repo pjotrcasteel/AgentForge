@@ -11,7 +11,7 @@ internal static class CopilotBalanceCommand
     {
         if (args.Length != 2)
         {
-            Console.Error.WriteLine("Use: agentforge copilot balance");
+            Console.Error.WriteLine("Use: abi copilot balance");
             return Task.FromResult(1);
         }
 
@@ -26,7 +26,7 @@ internal static class CopilotBalanceCommand
             AgentForgeSettings previous = await store.LoadAsync(cancellationToken);
             if (!File.Exists(store.FilePath) || previous.Provider != BillingProvider.GitHubCopilot)
             {
-                await output.WriteLineAsync("Configure your Copilot account with agentforge setup first.");
+                await output.WriteLineAsync("Configure your Copilot account with abi setup first.");
                 return 2;
             }
 
@@ -67,7 +67,7 @@ internal static class CopilotBalanceCommand
         catch (Exception exception) when (exception is ArgumentException or IOException or InvalidDataException or
             UnauthorizedAccessException or InvalidOperationException or System.Text.Json.JsonException)
         {
-            await output.WriteLineAsync("AgentForge Copilot balance: " + exception.Message);
+            await output.WriteLineAsync("ABI Copilot balance: " + exception.Message);
             return 1;
         }
     }

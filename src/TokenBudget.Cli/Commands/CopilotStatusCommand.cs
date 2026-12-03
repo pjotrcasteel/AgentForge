@@ -10,7 +10,7 @@ internal static class CopilotStatusCommand
     {
         if (args.Length != 2 || !string.Equals(args[1], "status", StringComparison.OrdinalIgnoreCase))
         {
-            Console.Error.WriteLine("Use: agentforge copilot status (uses saved setup; asks before contacting GitHub).");
+            Console.Error.WriteLine("Use: abi copilot status (uses saved setup; asks before contacting GitHub).");
             return Task.FromResult(1);
         }
 
@@ -27,7 +27,7 @@ internal static class CopilotStatusCommand
             AgentForgeSettings settings = await store.LoadAsync();
             if (settings.Provider != BillingProvider.GitHubCopilot || settings.ModelId == "unconfigured-model")
             {
-                await output.WriteLineAsync("Choose a GitHub Copilot model in agentforge setup before checking account status.");
+                await output.WriteLineAsync("Choose a GitHub Copilot model in abi setup before checking account status.");
                 return 2;
             }
 
@@ -49,7 +49,7 @@ internal static class CopilotStatusCommand
         catch (Exception exception) when (exception is ArgumentException or InvalidDataException or IOException or
             UnauthorizedAccessException or InvalidOperationException)
         {
-            await output.WriteLineAsync("AgentForge Copilot status: " + exception.Message);
+            await output.WriteLineAsync("ABI Copilot status: " + exception.Message);
             return 1;
         }
     }

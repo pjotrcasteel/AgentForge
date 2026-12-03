@@ -150,7 +150,7 @@ public sealed class CopilotBalanceCommandTests
 
     private static async Task WithStoreAsync(Func<AgentForgeSettingsStore, Task> run)
     {
-        string directory = Path.Combine(Path.GetTempPath(), "agentforge-balance-" + Guid.NewGuid().ToString("N"));
+        string directory = Path.Combine(Path.GetTempPath(), "abi-balance-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         try
         {
