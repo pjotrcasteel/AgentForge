@@ -43,7 +43,9 @@ public sealed class ResponsesGatewayReviewer(HttpClient client, TokenCredential 
             max_output_tokens = options.MaxOutputTokens
         });
 
-        using HttpResponseMessage response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(30));
+        using HttpResponseMessage response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
         if (!response.IsSuccessStatusCode)
         {
             TimeSpan? wait = response.Headers.RetryAfter?.Delta ??
@@ -55,10 +57,15 @@ public sealed class ResponsesGatewayReviewer(HttpClient client, TokenCredential 
 
         try
         {
-            await response.Content.LoadIntoBufferAsync(MaxResponseBytes, cancellationToken);
-            await using Stream stream = await response.Content.ReadAsStreamAsync(cancellationToken);
-            using JsonDocument document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
+            await response.Content.LoadIntoBufferAsync(MaxResponseBytes, timeout.Token);
+            await using Stream stream = await response.Content.ReadAsStreamAsync(timeout.Token);
+            using JsonDocument document = await JsonDocument.ParseAsync(stream, cancellationToken: timeout.Token);
             JsonElement root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+            {
+                return new GatewayReview("InvalidProviderResponse", null, options.Model, null);
+            }
+
             UsageBreakdown? usage = ReadUsage(root);
             if (Text(root, "status") != "completed")
             {
