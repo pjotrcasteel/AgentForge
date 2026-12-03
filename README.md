@@ -4,6 +4,10 @@ A **read-only, provider-neutral .NET 10 token-budget preflight** for AI coding p
 
 **Development status (v1.3 preview, November 2, 2026):** an easy-to-use `agentforge` .NET 10 tool, backed by provider-aware forecasting, account-isolated usage reconciliation, conservative calibration diagnostics, and a consent-gated Copilot SDK account probe. VS Code Copilot's custom agent and MCP integration passed installed-tool protocol verification in Windows CI. v1.2 adds `agentforge doctor`, a read-only workspace/model/PATH/credit-preference health check. The [v1.3 Windows CI run](https://github.com/pjotrcasteel/AgentForge/actions/runs/41535830332) passed **17 Release projects, zero compiler warnings, 206 MSTest cases, the packaged MCP invocation, installed-tool doctor and Copilot-status consent-refusal smoke test**. v1.3 adds `agentforge copilot status`: an explicitly consented SDK pricing/quota check using previously saved preferences, with original credit-observation timestamps preserved. First use inside a signed-in VS Code Copilot session and authenticated account billing verification remain pending. See [VS Code Copilot integration](docs/VSCODE_COPILOT.md), [v1.0 release notes](docs/RELEASE_v1.0.md), [provider-aware billing](docs/PROVIDER_BUDGETS.md), and [session reconciliation](docs/SESSION_RECONCILIATION.md). Forecasts remain advisory: no real completed-agent calibration dataset is available.
 
+## Dependency-safe task slicing
+
+For a large, explicitly structured Markdown plan, run `agentforge slice .\plan.md` to generate the next reviewable milestone packet. Once its prerequisites, tests and required approvals are actually complete, pass the complete set of finished IDs with `--completed M1,M2`. Review the packet against the original plan and preflight it separately before execution. See [task slicing](docs/TASK_SLICING.md) for the required format, dependency checks and limitations.
+
 ## Quick start — one task, no long argument list
 
 Once you have the .NET 10 SDK and this source tree, run **one-time setup** in a terminal:
