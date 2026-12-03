@@ -62,34 +62,34 @@ internal static class CliApplication
 
     private static int UnknownCommand()
     {
-        Console.Error.WriteLine("Try: agentforge \"Describe the task\" or agentforge --help");
+        Console.Error.WriteLine("Try: abi \"Describe the task\" or abi --help");
         return 1;
     }
 
     private static void PrintHelp()
     {
         Console.WriteLine("""
-            AgentForge TokenBudget v1.3 preview - one-command AI task preflight
+            ABI — AI Budget Intelligence v1.8 preview - one-command AI task preflight
 
             Commands:
-              agentforge                               Enter a prompt interactively
-              agentforge "Refactor the lighting engine"  Assess a task immediately
-              agentforge setup                         Configure defaults once; no credentials stored
-              agentforge vscode init                   Add Copilot agent and MCP server to this workspace
-              agentforge doctor                        Check VS Code Copilot readiness without changing files
-              agentforge copilot status                Opt-in live SDK pricing and quota lookup; uses saved settings
-              agentforge copilot balance               Refresh account-reported credits offline
-              agentforge vscode doctor                 Same check from this workspace
-              agentforge preflight "Refactor the lighting engine"
-              agentforge preflight <plan.md>           Read an existing prompt file
-              agentforge preflight                     Enter a prompt interactively
-              agentforge slice <plan.md> [--completed M1,M2]  Produce a reviewable next-milestone packet
+              abi                               Enter a prompt interactively
+              abi "Refactor the lighting engine"  Assess a task immediately
+              abi setup                         Configure defaults once; no credentials stored
+              abi vscode init                   Add Copilot agent and MCP server to this workspace
+              abi doctor                        Check VS Code Copilot readiness without changing files
+              abi copilot status                Opt-in live SDK pricing and quota lookup; uses saved settings
+              abi copilot balance               Refresh account-reported credits offline
+              abi vscode doctor                 Same check from this workspace
+              abi preflight "Refactor the lighting engine"
+              abi preflight <plan.md>           Read an existing prompt file
+              abi preflight                     Enter a prompt interactively
+              abi slice <plan.md> [--completed M1,M2]  Produce a reviewable next-milestone packet
 
-              agentforge forecast <prompt-or-plan.md> --output <new-receipt.json>
-              agentforge reconcile <completed-session.json> --forecast <receipt.json> --db <history.db>
+              abi forecast <prompt-or-plan.md> --output <new-receipt.json>
+              abi reconcile <completed-session.json> --forecast <receipt.json> --db <history.db>
 
             Advanced commands:
-              agentforge mcp                           Start read-only stdio MCP server (used by VS Code)
+              abi mcp                           Start read-only stdio MCP server (used by VS Code)
               tokenbudget analyze <plan.md> --model <model-id> [options]
               tokenbudget budget <plan.md> --provider copilot|openai|anthropic|codex|chatgpt
                   --model <model-id> --account <account-label> [billing options]
