@@ -5,7 +5,7 @@ using ModelContextProtocol.Server;
 
 namespace TokenBudget.Cli;
 
-/// <summary>Hosts the read-only AgentForge MCP tools over standard I/O for VS Code Copilot.</summary>
+/// <summary>Hosts the read-only ABI MCP tools over standard I/O for VS Code Copilot.</summary>
 internal static class AgentForgeMcpServer
 {
     public static async Task<int> RunAsync()
