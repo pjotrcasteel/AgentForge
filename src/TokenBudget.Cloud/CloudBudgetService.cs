@@ -47,9 +47,9 @@ public sealed class CloudBudgetService(AnalyzePlanService analyzer, IGatewayRevi
             ? [new BudgetSnapshot(account, unit, null, null, request.Remaining, request.BalanceObservedAt!.Value, null, "caller-supplied scenario")]
             : [];
         ModelPricing[] prices = request.Pricing is null ? [] : [request.Pricing with { Source = "caller-supplied scenario" }];
-        if (prices.Any(price => price.Provider != request.Provider))
+        if (prices.Any(price => price.Provider != request.Provider || !string.Equals(price.ModelId, request.ModelId, StringComparison.OrdinalIgnoreCase)))
         {
-            throw new ArgumentException("Price provider must match the requested provider.");
+            throw new ArgumentException("Price provider and model must match the requested scenario.");
         }
 
         var service = new ProviderBudgetAssessmentService(analyzer, new ConfiguredPricingProvider(request.Provider, prices),
