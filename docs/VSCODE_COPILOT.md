@@ -41,6 +41,18 @@ After `agentforge setup`, run `agentforge copilot status` in the terminal. Confi
 
 This command uses the account *label* and model from setup; it does not establish that the label matches the SDK-authenticated user. The SDK may expose premium-interaction quotas while the actual AI-credit balance remains unavailable. Saved allowances and used credits retain the time you entered them. Stale or missing timestamps do not silently become fresh. Declining consent makes no SDK calls.
 
+## Refresh your credit snapshot without setup
+
+When the GitHub billing dashboard shows a new AI-credit balance, run:
+
+```powershell
+agentforge copilot balance
+```
+
+Enter the allowance and used credits explicitly for the same account and billing period. Use nonnegative whole credits without separators, or type `unknown` when a figure is unavailable. Blank input or end of input cancels without saving. The command keeps your model, account label and SDK pricing preference unchanged and does not contact GitHub. Remaining credits are shown only when both figures are known. The timestamp records your manual entry, not provider verification; it does not measure a specific task's usage.
+
+Rerunning setup with unchanged credit defaults preserves the original observation timestamp. Switching account labels clears the previous account's credit defaults and live-pricing consent. Mixing a newly entered value with an old retained value does not create a fresh observation. Refresh both figures before relying on the remaining-balance policy.
+
 ## Security and accounting
 
 - The MCP tool is **read-only**. It does not run a development task, modify source, upload the prompt to an AI reviewer, or override a deterministic decision. It inspects only local repository metadata when the VS Code server starts in a Git checkout.
