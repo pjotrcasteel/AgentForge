@@ -139,6 +139,21 @@ public sealed class CloudBudgetTests
         Assert.ThrowsExactly<ArgumentException>(() => (Options with { MaxOutputTokens = 99999 }).Validate());
     }
 
+    [TestMethod]
+    public async Task ForeignBillingUnitsCannotBecomeComparable()
+    {
+        var reviewer = new RecordingReviewer();
+        var service = new CloudBudgetService(AnalyzePlanService.CreateDefault(), reviewer);
+        var pricing = new ModelPricing(BillingProvider.GitHubCopilot, "model", BillingMode.ApiUsd,
+            BudgetUnit.Usd, 1m, 2m, null, 1000, DateTimeOffset.UtcNow, "fixture");
+        var request = new CloudBudgetRequest("Fix code and test.", "model", BillingProvider.GitHubCopilot,
+            new BudgetConstraints(), true, pricing);
+
+        await Assert.ThrowsExactlyAsync<ArgumentException>(() =>
+            service.AnalyzeAsync(request, "subject", TestContext.CancellationToken));
+        Assert.AreEqual(0, reviewer.Calls);
+    }
+
     private sealed class RecordingReviewer : IGatewayReviewer
     {
         public int Calls { get; private set; }
