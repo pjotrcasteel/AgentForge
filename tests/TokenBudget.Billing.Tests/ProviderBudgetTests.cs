@@ -252,7 +252,7 @@ public sealed class ProviderBudgetTests
         ModelPricing selected = Pricing(3m, 9m);
         ModelPricing cheaper = Pricing(1m, 4m) with { ModelId = "economy-candidate" };
         IReadOnlyList<ModelCostAlternative> result = new ModelAlternativeAdvisor().FindCheaperModels(
-            Usage(10_000, 2_000), selected, [selected, cheaper], new WorkloadAssumptions());
+            Usage(10_000, 2_000), selected, [selected, cheaper], new WorkloadAssumptions(), Now, TimeSpan.FromHours(24));
         Assert.AreEqual(1, result.Count);
         Assert.IsTrue(result[0].SavingsPercent > 0);
         StringAssert.Contains(result[0].SuitabilityCaveat, "Verify tool support");
@@ -264,8 +264,59 @@ public sealed class ProviderBudgetTests
         IReadOnlyList<ModelCostAlternative> result = new ModelAlternativeAdvisor().FindCheaperModels(
             Usage(10_000, 2_000), Pricing(3m, 9m),
             [Pricing(1m, 1m) with { ModelId = "foreign", Provider = BillingProvider.AnthropicApi }],
-            new WorkloadAssumptions());
+            new WorkloadAssumptions(), Now, TimeSpan.FromHours(24));
         Assert.AreEqual(0, result.Count);
+    }
+
+    [TestMethod]
+    public void ModelAlternativesExcludeStaleFutureAndAmbiguousPrices()
+    {
+        ModelPricing selected = Pricing(3m, 9m);
+        ModelPricing cheap = Pricing(1m, 2m);
+        ModelPricing[] candidates =
+        [
+            cheap with { ModelId = "stale", ObservedAt = Now.AddHours(-25) },
+            cheap with { ModelId = "future", ObservedAt = Now.AddSeconds(1) },
+            cheap with { ModelId = "duplicate" },
+            cheap with { ModelId = "DUPLICATE", InputPerBatch = 2m },
+            cheap with { ModelId = "unknown", OutputPerBatch = null },
+            cheap with { ModelId = "current" }
+        ];
+
+        IReadOnlyList<ModelCostAlternative> result = new ModelAlternativeAdvisor().FindCheaperModels(
+            Usage(10_000, 2_000), selected, candidates, new WorkloadAssumptions(), Now, TimeSpan.FromHours(24));
+
+        Assert.AreEqual(1, result.Count);
+        Assert.AreEqual("current", result[0].ModelId);
+    }
+
+    [TestMethod]
+    public void StaleSelectedModelCannotBeUsedAsSavingsBaseline()
+    {
+        IReadOnlyList<ModelCostAlternative> result = new ModelAlternativeAdvisor().FindCheaperModels(
+            Usage(10_000, 2_000), Pricing(3m, 9m) with { ObservedAt = Now.AddHours(-25) },
+            [Pricing(1m, 2m) with { ModelId = "current" }], new WorkloadAssumptions(), Now, TimeSpan.FromHours(24));
+
+        Assert.AreEqual(0, result.Count);
+    }
+
+    [TestMethod]
+    public void AlternativeRankingHonorsConfiguredFreshnessAndStableTopThree()
+    {
+        ModelPricing cheap = Pricing(1m, 2m);
+        ModelPricing[] candidates =
+        [
+            cheap with { ModelId = "delta" },
+            cheap with { ModelId = "charlie" },
+            cheap with { ModelId = "bravo", ObservedAt = Now.AddHours(-2) },
+            cheap with { ModelId = "alpha" },
+            cheap with { ModelId = "too-old", ObservedAt = Now.AddHours(-4), InputPerBatch = 0m }
+        ];
+
+        IReadOnlyList<ModelCostAlternative> result = new ModelAlternativeAdvisor().FindCheaperModels(
+            Usage(10_000, 2_000), Pricing(3m, 9m), candidates, new WorkloadAssumptions(), Now, TimeSpan.FromHours(3));
+
+        CollectionAssert.AreEqual(new[] { "alpha", "bravo", "charlie" }, result.Select(item => item.ModelId).ToArray());
     }
 
     [TestMethod]
