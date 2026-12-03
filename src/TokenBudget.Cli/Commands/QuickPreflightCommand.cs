@@ -17,20 +17,22 @@ internal static partial class QuickPreflightCommand
 
     internal static async Task<int> RunAsync(string[] args, AgentForgeSettingsStore store,
         TextReader input, TextWriter output, string workingDirectory, bool allowFileInput = true,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        Func<CancellationToken, Task<IReadOnlyList<ModelPricing>>>? readCopilotCatalog = null)
     {
         try
         {
             string prompt = await ReadPromptAsync(args, input, output, allowFileInput);
             AgentForgeSettings settings = await store.LoadAsync(cancellationToken);
             var account = new ProviderAccount(settings.Provider, settings.AccountId);
-            ModelPricing? price = null;
+            IReadOnlyList<ModelPricing> prices = [];
             string? pricingWarning = null;
 
             if (settings.Provider == BillingProvider.GitHubCopilot && settings.AllowLiveCopilotPricing &&
                 settings.ModelId != "unconfigured-model")
             {
-                (price, pricingWarning) = await TryReadCopilotPriceAsync(settings.ModelId);
+                (prices, pricingWarning) = await TryReadCopilotCatalogAsync(settings.ModelId,
+                    readCopilotCatalog ?? ReadCopilotCatalogAsync, cancellationToken);
             }
 
             BudgetSnapshot? quota = MakeAccountReportedBalance(account, settings);
@@ -39,7 +41,7 @@ internal static partial class QuickPreflightCommand
                 ProviderBudgetCommand.ResolveTarget(settings.Provider), new BudgetConstraints(),
                 RepositoryPath: repository, AllowProviderUpload: false);
             var service = new ProviderBudgetAssessmentService(AnalyzePlanService.CreateDefault(),
-                new ConfiguredPricingProvider(settings.Provider, price is null ? [] : [price]),
+                new ConfiguredPricingProvider(settings.Provider, prices),
                 new ConfiguredBudgetAdapter(settings.Provider, quota is null ? [] : [quota]),
                 new BudgetPolicyEvaluator(), new PromptScopeAdvisor());
             var assessment = await service.AnalyzeAsync(new ProviderBudgetRequest(request, account,
@@ -168,6 +170,8 @@ internal static partial class QuickPreflightCommand
             await output.WriteLineAsync("- " + warning);
         }
 
+        await WriteModelAdviceAsync(output, assessment, underspecified);
+
         if (assessment.Prompt.ImprovedPrompt is { } improved)
         {
             await output.WriteLineAsync("\nSuggested executable prompt (original requirements preserved):\n");
@@ -185,20 +189,64 @@ internal static partial class QuickPreflightCommand
         return $"{costs.P10:N2} / {costs.P50:N2} / {costs.P90:N2} {budget.Unit}";
     }
 
-    private static async Task<(ModelPricing? Price, string? Warning)> TryReadCopilotPriceAsync(string modelId)
+    private static async Task WriteModelAdviceAsync(TextWriter output, ProviderBudgetAssessment assessment, bool underspecified)
+    {
+        bool needsNarrowing = underspecified || assessment.Prompt.TooBroad || !assessment.Prompt.MentionsTesting ||
+            assessment.Prompt.RequiresHumanApproval || assessment.Tokens.Decision == BudgetDecision.Reject;
+        await output.WriteLineAsync(needsNarrowing
+            ? "Model guidance: clarify scope and verification before considering a cheaper model."
+            : "Model guidance: consider lower-cost candidates only after checking task suitability and verification needs.");
+
+        if (assessment.Alternatives.Count == 0)
+        {
+            await output.WriteLineAsync("No verified current lower-price comparison available.");
+            return;
+        }
+
+        await output.WriteLineAsync("Lower-price candidates (same estimated workload, not equivalent quality):");
+        foreach (ModelCostAlternative alternative in assessment.Alternatives)
+        {
+            await output.WriteLineAsync(FormattableString.Invariant(
+                $"- {alternative.ModelId}: P90 {alternative.P90Cost:N2} {assessment.Billing.Unit}, {alternative.SavingsPercent:N1}% lower modeled cost"));
+        }
+
+        await output.WriteLineAsync(assessment.Alternatives[0].SuitabilityCaveat);
+        await output.WriteLineAsync("No model was switched; the budget decision still applies to your configured model.");
+    }
+
+    private static async Task<(IReadOnlyList<ModelPricing> Prices, string? Warning)> TryReadCopilotCatalogAsync(string modelId,
+        Func<CancellationToken, Task<IReadOnlyList<ModelPricing>>> readCatalog, CancellationToken cancellationToken)
+    {
+        try
+        {
+            IReadOnlyList<ModelPricing> catalog = await readCatalog(cancellationToken);
+            ModelPricing[] prices = catalog.Where(item => item.Provider == BillingProvider.GitHubCopilot &&
+                    item.Unit == BudgetUnit.GitHubAiCredits && item.Mode == BillingMode.MeteredAiCredits &&
+                    !string.IsNullOrWhiteSpace(item.ModelId))
+                .GroupBy(item => item.ModelId, StringComparer.OrdinalIgnoreCase)
+                .Where(group => group.Count() == 1)
+                .Select(group => group.First())
+                .ToArray();
+            string? warning = prices.Any(item => string.Equals(item.ModelId, modelId, StringComparison.OrdinalIgnoreCase))
+                ? null : "SDK has no unambiguous price for the configured model.";
+            return (prices, warning);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            return ([], "Copilot SDK pricing unavailable (" + exception.GetType().Name + ").");
+        }
+    }
+
+    private static async Task<IReadOnlyList<ModelPricing>> ReadCopilotCatalogAsync(CancellationToken cancellationToken)
     {
         await using var client = new CopilotClient();
         bool started = false;
         try
         {
+            cancellationToken.ThrowIfCancellationRequested();
             await client.StartAsync();
             started = true;
-            ModelPricing? price = await new CopilotSdkPricingProvider(client).GetPricingAsync(modelId);
-            return price is null ? (null, "SDK has no price for the configured model.") : (price, null);
-        }
-        catch (Exception exception) when (exception is not OperationCanceledException)
-        {
-            return (null, "Copilot SDK pricing unavailable (" + exception.GetType().Name + ").");
+            return await new CopilotSdkPricingProvider(client).ListAsync(cancellationToken);
         }
         finally
         {
