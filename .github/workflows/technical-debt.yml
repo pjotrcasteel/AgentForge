@@ -1,0 +1,24 @@
+name: Technical Debt Agent
+on:
+  push:
+    paths:
+      - 'agents/technical-debt/**'
+      - '.github/workflows/technical-debt.yml'
+  pull_request:
+    paths:
+      - 'agents/technical-debt/**'
+      - '.github/workflows/technical-debt.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet run --project agents/technical-debt/src/TechnicalDebtAgent.csproj -c Release -- --self-test
+      - run: docker build -t technical-debt-agent agents/technical-debt
+      - run: docker run --rm technical-debt-agent --self-test
+      - run: az bicep build --file agents/technical-debt/infra/main.bicep
