@@ -6,6 +6,7 @@ using TokenBudget.Billing;
 using TokenBudget.Cli.Configuration;
 using TokenBudget.Domain;
 using TokenBudget.Provider.Copilot;
+using TokenBudget.Telemetry;
 
 namespace TokenBudget.Cli.Commands;
 
@@ -18,7 +19,8 @@ internal static partial class QuickPreflightCommand
     internal static async Task<int> RunAsync(string[] args, AgentForgeSettingsStore store,
         TextReader input, TextWriter output, string workingDirectory, bool allowFileInput = true,
         CancellationToken cancellationToken = default,
-        Func<CancellationToken, Task<IReadOnlyList<ModelPricing>>>? readCopilotCatalog = null)
+        Func<CancellationToken, Task<IReadOnlyList<ModelPricing>>>? readCopilotCatalog = null,
+        string? receiptPath = null)
     {
         try
         {
@@ -47,6 +49,13 @@ internal static partial class QuickPreflightCommand
             var assessment = await service.AnalyzeAsync(new ProviderBudgetRequest(request, account,
                 new ProviderBudgetPolicy(MaxAtRiskFraction: 0.5m), new WorkloadAssumptions(), ImprovePrompt: true),
                 cancellationToken);
+
+            if (receiptPath is not null)
+            {
+                ForecastReceipt receipt = ForecastReconciliation.Capture(assessment);
+                await ForecastUsageCommand.WriteReceiptAsync(receiptPath, receipt, cancellationToken);
+                await output.WriteLineAsync("Saved metrics-only forecast receipt: " + receipt.EstimateId);
+            }
 
             bool underspecified = IsUnderspecified(prompt, assessment.Prompt);
             await WriteReportAsync(output, assessment, underspecified, pricingWarning);

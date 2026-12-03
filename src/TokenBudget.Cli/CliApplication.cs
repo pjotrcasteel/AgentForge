@@ -27,6 +27,8 @@ internal static class CliApplication
             "vscode" => VsCodeIntegrationCommand.RunAsync(args),
             "preflight" or "check" => QuickPreflightCommand.RunAsync(args),
             "slice" => PlanSliceCommand.RunAsync(args),
+            "forecast" => ForecastUsageCommand.ForecastAsync(args),
+            "reconcile" => ForecastUsageCommand.ReconcileAsync(args),
             "analyze" => AnalyzeCommand.RunAsync(args),
             "budget" => ProviderBudgetCommand.RunAsync(args),
             "copilot" when args.Length >= 2 && string.Equals(args[1], "balance", StringComparison.OrdinalIgnoreCase) =>
@@ -82,6 +84,9 @@ internal static class CliApplication
               agentforge preflight <plan.md>           Read an existing prompt file
               agentforge preflight                     Enter a prompt interactively
               agentforge slice <plan.md> [--completed M1,M2]  Produce a reviewable next-milestone packet
+
+              agentforge forecast <prompt-or-plan.md> --output <new-receipt.json>
+              agentforge reconcile <completed-session.json> --forecast <receipt.json> --db <history.db>
 
             Advanced commands:
               agentforge mcp                           Start read-only stdio MCP server (used by VS Code)
