@@ -28,6 +28,8 @@ internal static class CliApplication
             "preflight" or "check" => QuickPreflightCommand.RunAsync(args),
             "analyze" => AnalyzeCommand.RunAsync(args),
             "budget" => ProviderBudgetCommand.RunAsync(args),
+            "copilot" when args.Length >= 2 && string.Equals(args[1], "balance", StringComparison.OrdinalIgnoreCase) =>
+                CopilotBalanceCommand.RunAsync(args),
             "copilot" => CopilotStatusCommand.RunAsync(args),
             "copilot-probe" => CopilotProbeCommand.RunAsync(args),
             "ingest-provider-session" => ProviderSessionCommand.RunAsync(args, ingestion: true),
@@ -73,6 +75,7 @@ internal static class CliApplication
               agentforge vscode init                   Add Copilot agent and MCP server to this workspace
               agentforge doctor                        Check VS Code Copilot readiness without changing files
               agentforge copilot status                Opt-in live SDK pricing and quota lookup; uses saved settings
+              agentforge copilot balance               Refresh account-reported credits offline
               agentforge vscode doctor                 Same check from this workspace
               agentforge preflight "Refactor the lighting engine"
               agentforge preflight <plan.md>           Read an existing prompt file
