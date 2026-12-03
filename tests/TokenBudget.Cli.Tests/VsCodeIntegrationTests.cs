@@ -115,6 +115,47 @@ public sealed class VsCodeIntegrationTests
         });
     }
 
+    [TestMethod]
+    public async Task InitRefusesLegacyAgentWithoutOverwritingIt()
+    {
+        await WithWorkspaceAsync(async workspace =>
+        {
+            string path = Path.Combine(workspace, ".github", "agents", "agentforge.agent.md");
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            await File.WriteAllTextAsync(path, "legacy agent", TestContext.CancellationToken);
+            using var output = new StringWriter();
+
+            int status = await VsCodeIntegrationCommand.InstallAsync(workspace, output, TestContext.CancellationToken);
+
+            Assert.AreEqual(1, status);
+            StringAssert.Contains(output.ToString(), "Legacy AgentForge agent");
+            Assert.AreEqual("legacy agent", await File.ReadAllTextAsync(path, TestContext.CancellationToken));
+            Assert.IsFalse(File.Exists(Path.Combine(workspace, ".github", "agents", "abi.agent.md")));
+        });
+    }
+
+    [TestMethod]
+    [DataRow(".vscode/mcp.json")]
+    [DataRow(".mcp.json")]
+    public async Task InitRefusesLegacyMcpEntryWithoutOverwritingIt(string relativePath)
+    {
+        await WithWorkspaceAsync(async workspace =>
+        {
+            string path = Path.Combine(workspace, relativePath);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            const string legacy = "{\"servers\":{\"agentforge\":{\"command\":\"agentforge\"}}}";
+            await File.WriteAllTextAsync(path, legacy, TestContext.CancellationToken);
+            using var output = new StringWriter();
+
+            int status = await VsCodeIntegrationCommand.InstallAsync(workspace, output, TestContext.CancellationToken);
+
+            Assert.AreEqual(1, status);
+            StringAssert.Contains(output.ToString(), "Legacy AgentForge MCP configuration");
+            Assert.AreEqual(legacy, await File.ReadAllTextAsync(path, TestContext.CancellationToken));
+            Assert.IsFalse(File.Exists(Path.Combine(workspace, ".github", "agents", "abi.agent.md")));
+        });
+    }
+
     private static async Task WithWorkspaceAsync(Func<string, Task> test)
     {
         string workspace = Path.Combine(Path.GetTempPath(), "abi-vscode-" + Guid.NewGuid().ToString("N"));
