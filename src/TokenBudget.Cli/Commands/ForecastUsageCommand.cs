@@ -21,7 +21,7 @@ internal static class ForecastUsageCommand
         {
             if (args.Length != 4)
             {
-                throw new ArgumentException("Expected: agentforge forecast <prompt-or-plan.md> --output <new-receipt.json>.");
+                throw new ArgumentException("Expected: abi forecast <prompt-or-plan.md> --output <new-receipt.json>.");
             }
 
             CliOptions options = CliOptions.Parse(args, 2, "output");
@@ -30,7 +30,7 @@ internal static class ForecastUsageCommand
         }
         catch (Exception exception) when (exception is ArgumentException or IOException or UnauthorizedAccessException)
         {
-            Console.Error.WriteLine("AgentForge forecast: " + exception.Message);
+            Console.Error.WriteLine("ABI forecast: " + exception.Message);
             return 1;
         }
     }
@@ -51,7 +51,7 @@ internal static class ForecastUsageCommand
         {
             if (args.Length < 2)
             {
-                throw new ArgumentException("Expected: agentforge reconcile <completed-session.json> --forecast <receipt.json> --db <history.db>.");
+                throw new ArgumentException("Expected: abi reconcile <completed-session.json> --forecast <receipt.json> --db <history.db>.");
             }
 
             CliOptions options = CliOptions.Parse(args, 2, "forecast", "db");
@@ -74,7 +74,7 @@ internal static class ForecastUsageCommand
         catch (Exception exception) when (exception is ArgumentException or IOException or UnauthorizedAccessException or
             JsonException or InvalidOperationException or OverflowException or Microsoft.Data.Sqlite.SqliteException)
         {
-            await diagnostics.WriteLineAsync("AgentForge reconcile: " + exception.Message);
+            await diagnostics.WriteLineAsync("ABI reconcile: " + exception.Message);
             return 1;
         }
     }
