@@ -230,7 +230,7 @@ internal static class ProviderBudgetCommand
     {
         ProviderCostForecast bill = report.Billing;
         var result = new StringBuilder();
-        result.AppendLine("# AgentForge provider-aware budget preflight");
+        result.AppendLine("# ABI provider-aware budget preflight");
         result.AppendLine($"Account: {bill.Account.Provider}/{bill.Account.AccountId} | Model: {bill.ModelId} | Mode: {bill.BillingMode}");
         result.AppendLine($"Decision: **{bill.Decision}** | Token confidence: {report.Tokens.Confidence}");
         result.AppendLine($"Cumulative tokens P10/P50/P90: {report.Tokens.CumulativeTokens.P10:N0} / " +
