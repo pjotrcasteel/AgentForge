@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using TokenBudget.Application;
 using TokenBudget.Cloud;
 using TokenBudget.Cloud.Gateway;
+using TokenBudget.Cloud.Persistence;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 string Required(string key) => builder.Configuration[key] is { Length: > 0 } value
@@ -15,7 +16,7 @@ string Required(string key) => builder.Configuration[key] is { Length: > 0 } val
 string tenant = Required("Identity:TenantId");
 string audience = Required("Identity:Audience");
 string role = Required("Identity:RequiredRole");
-if (!Guid.TryParse(tenant, out _))
+if (!Guid.TryParse(tenant, out Guid tenantId) || tenantId == Guid.Empty)
 {
     throw new InvalidOperationException("Identity:TenantId must identify one explicit tenant.");
 }
@@ -24,6 +25,8 @@ var gateway = new GatewayOptions(new Uri(Required("Gateway:Endpoint")), Required
     Required("Gateway:ManagedIdentityClientId"), Required("Gateway:Model"),
     builder.Configuration.GetValue("Gateway:MaxOutputTokens", 800));
 gateway.Validate();
+var ledger = SqlCloudForecastLedger.ForManagedIdentity(Required("Persistence:Server"),
+    Required("Persistence:Database"), Required("Persistence:ManagedIdentityClientId"));
 
 builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 256 * 1024);
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
@@ -36,7 +39,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
 });
 builder.Services.AddAuthorizationBuilder().AddPolicy("AbiAccess", policy =>
     policy.RequireAuthenticatedUser().RequireRole(role).RequireClaim("tid", tenant).RequireClaim("oid")
-        .RequireAssertion(context => Guid.TryParse(context.User.FindFirstValue("oid"), out _)));
+        .RequireAssertion(context => Guid.TryParse(context.User.FindFirstValue("oid"), out Guid oid) && oid != Guid.Empty));
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -49,6 +52,7 @@ builder.Services.AddRateLimiter(options =>
             }));
 });
 builder.Services.AddSingleton(gateway);
+builder.Services.AddSingleton<ICloudForecastLedger>(ledger);
 builder.Services.AddSingleton<TokenCredential>(_ => new ManagedIdentityCredential(
     ManagedIdentityId.FromUserAssignedClientId(gateway.ManagedIdentityClientId)));
 builder.Services.AddHttpClient<IGatewayReviewer, ResponsesGatewayReviewer>(client => client.Timeout = TimeSpan.FromSeconds(30))
@@ -66,16 +70,39 @@ app.MapPost("/v1/budget/preflight", async (CloudBudgetRequest request, ClaimsPri
 {
     try
     {
-        string subject = tenant + ":" + user.FindFirstValue("oid");
-        return Results.Ok(await service.AnalyzeAsync(request, subject, token));
+        var caller = new CloudCaller(tenantId, Guid.Parse(user.FindFirstValue("oid")!));
+        return Results.Ok(await service.AnalyzeAsync(request, caller, token));
     }
     catch (ArgumentException)
     {
         return Results.BadRequest(new { error = "Invalid or incompatible budget scenario." });
     }
+    catch (CloudLedgerException)
+    {
+        return Results.Problem(title: "Forecast ledger unavailable", statusCode: StatusCodes.Status503ServiceUnavailable);
+    }
     catch (OverflowException)
     {
         return Results.BadRequest(new { error = "Budget scenario exceeds numerical limits." });
+    }
+}).RequireAuthorization("AbiAccess");
+app.MapGet("/v1/budget/forecasts/{estimateId:guid}", async (Guid estimateId, ClaimsPrincipal user, ICloudForecastLedger store,
+    CancellationToken token) =>
+{
+    if (estimateId == Guid.Empty)
+    {
+        return Results.BadRequest();
+    }
+
+    try
+    {
+        var caller = new CloudCaller(tenantId, Guid.Parse(user.FindFirstValue("oid")!));
+        CloudForecastEntry? entry = await store.ReadAsync(caller, estimateId, token);
+        return entry is null ? Results.NotFound() : Results.Ok(entry);
+    }
+    catch (CloudLedgerException)
+    {
+        return Results.Problem(title: "Forecast ledger unavailable", statusCode: StatusCodes.Status503ServiceUnavailable);
     }
 }).RequireAuthorization("AbiAccess");
 app.Run();
