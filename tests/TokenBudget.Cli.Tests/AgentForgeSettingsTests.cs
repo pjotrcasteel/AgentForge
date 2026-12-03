@@ -123,6 +123,37 @@ public sealed class AgentForgeSettingsTests
         });
     }
 
+    [TestMethod]
+    public async Task AbiSettingsPreferExistingLegacyPreferencesWithoutResettingBudget()
+    {
+        await WithStore(async store =>
+        {
+            string root = Path.GetDirectoryName(store.FilePath)!;
+            var legacy = new AgentForgeSettingsStore(Path.Combine(root, "AgentForge", "settings.json"));
+            var saved = new AgentForgeSettings(BillingProvider.GitHubCopilot, "model", "account",
+                30_000m, 9_000m, true, DateTimeOffset.UtcNow);
+            await legacy.SaveAsync(saved, TestContext.CancellationToken);
+
+            AgentForgeSettingsStore selected = AgentForgeSettingsStore.Resolve(root, null, null);
+            Assert.AreEqual(legacy.FilePath, selected.FilePath);
+            Assert.AreEqual(saved, await selected.LoadAsync(TestContext.CancellationToken));
+
+            var current = new AgentForgeSettingsStore(Path.Combine(root, "ABI", "settings.json"));
+            await current.SaveAsync(saved with { AlreadyUsed = 10_000m }, TestContext.CancellationToken);
+            Assert.AreEqual(current.FilePath, AgentForgeSettingsStore.Resolve(root, null, null).FilePath);
+        });
+    }
+
+    [TestMethod]
+    public void AbiConfigurationOverrideTakesPrecedenceAndSupportsLegacyOverride()
+    {
+        string root = Path.GetTempPath();
+        string preferred = Path.Combine(root, "abi-config.json");
+        string legacy = Path.Combine(root, "legacy-config.json");
+        Assert.AreEqual(preferred, AgentForgeSettingsStore.Resolve(root, preferred, legacy).FilePath);
+        Assert.AreEqual(legacy, AgentForgeSettingsStore.Resolve(root, null, legacy).FilePath);
+    }
+
     private static async Task WithStore(Func<AgentForgeSettingsStore, Task> test)
     {
         string directory = Path.Combine(Path.GetTempPath(), "abi-settings-" + Guid.NewGuid().ToString("N"));
