@@ -29,7 +29,7 @@ internal static class VsCodeDoctorCommand
                 throw new DirectoryNotFoundException("Workspace directory does not exist: " + workspace);
             }
 
-            await output.WriteLineAsync("AgentForge doctor — local, read-only, no provider calls");
+            await output.WriteLineAsync("ABI doctor — local, read-only, no provider calls");
             await output.WriteLineAsync("Workspace: " + workspace);
 
             bool agentReady = await CheckAgentAsync(workspace, output, cancellationToken);
@@ -45,14 +45,14 @@ internal static class VsCodeDoctorCommand
             bool ready = agentReady && mcpReady && pathReady && settingsReady;
             await output.WriteLineAsync(ready
                 ? "Readiness: READY for the first VS Code Copilot Chat test."
-                : "Readiness: ACTION REQUIRED. Fix the items above and run agentforge doctor again.");
+                : "Readiness: ACTION REQUIRED. Fix the items above and run abi doctor again.");
             await output.WriteLineAsync("This does not verify VS Code authentication, the chat-selected model, or billed AI credits.");
             return ready ? 0 : 2;
         }
         catch (Exception exception) when (exception is ArgumentException or IOException or JsonException or
             UnauthorizedAccessException or InvalidOperationException)
         {
-            await output.WriteLineAsync("AgentForge doctor: " + exception.Message);
+            await output.WriteLineAsync("ABI doctor: " + exception.Message);
             return 1;
         }
     }
@@ -60,10 +60,16 @@ internal static class VsCodeDoctorCommand
     private static async Task<bool> CheckAgentAsync(string workspace, TextWriter output,
         CancellationToken cancellationToken)
     {
-        string path = Path.Combine(workspace, ".github", "agents", "agentforge.agent.md");
+        string path = Path.Combine(workspace, ".github", "agents", "abi.agent.md");
+        if (File.Exists(Path.Combine(workspace, ".github", "agents", "agentforge.agent.md")))
+        {
+            await output.WriteLineAsync("Copilot custom agent: legacy AgentForge definition detected; review and remove it before installing ABI.");
+            return false;
+        }
+
         if (!File.Exists(path))
         {
-            await output.WriteLineAsync("Copilot custom agent: missing. Fix: agentforge vscode init");
+            await output.WriteLineAsync("Copilot custom agent: missing. Fix: abi vscode init");
             return false;
         }
 
@@ -80,7 +86,7 @@ internal static class VsCodeDoctorCommand
         }
 
         string agent = await File.ReadAllTextAsync(path, cancellationToken);
-        bool valid = agent.Contains("agentforge/*", StringComparison.Ordinal) &&
+        bool valid = agent.Contains("abi/*", StringComparison.Ordinal) &&
             agent.Contains("preflight_task", StringComparison.Ordinal);
         await output.WriteLineAsync("Copilot custom agent: " + (valid ? "configured" : "needs review (tool binding missing)"));
         return valid;
@@ -118,8 +124,15 @@ internal static class VsCodeDoctorCommand
                 JsonElement root = json.RootElement;
                 string section = Path.GetFileName(path).Equals("mcp.json", StringComparison.OrdinalIgnoreCase)
                     ? "servers" : "mcpServers";
+                if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty(section, out JsonElement legacyServers) &&
+                    legacyServers.ValueKind == JsonValueKind.Object && legacyServers.TryGetProperty("agentforge", out _))
+                {
+                    await output.WriteLineAsync("MCP configuration: legacy AgentForge entry detected; review and remove it before using ABI.");
+                    return false;
+                }
+
                 if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty(section, out JsonElement servers) ||
-                    servers.ValueKind != JsonValueKind.Object || !servers.TryGetProperty("agentforge", out JsonElement server))
+                    servers.ValueKind != JsonValueKind.Object || !servers.TryGetProperty("abi", out JsonElement server))
                 {
                     continue;
                 }
@@ -129,7 +142,7 @@ internal static class VsCodeDoctorCommand
                 valid = serverValid || valid;
                 if (!serverValid)
                 {
-                    await output.WriteLineAsync("MCP configuration: AgentForge server has unexpected settings in " + path);
+                    await output.WriteLineAsync("MCP configuration: ABI server has unexpected settings in " + path);
                 }
             }
             catch (JsonException)
@@ -141,14 +154,14 @@ internal static class VsCodeDoctorCommand
 
         if (found > 1)
         {
-            await output.WriteLineAsync("MCP configuration: duplicate AgentForge servers; keep only one.");
+            await output.WriteLineAsync("MCP configuration: duplicate ABI servers; keep only one.");
             return false;
         }
 
         await output.WriteLineAsync("MCP configuration: " + (valid ? "configured" : "missing or invalid"));
         if (!valid)
         {
-            await output.WriteLineAsync("  Fix: agentforge vscode init (or review an existing conflicting configuration).");
+            await output.WriteLineAsync("  Fix: abi vscode init (or review an existing conflicting configuration).");
         }
 
         return valid;
@@ -158,7 +171,7 @@ internal static class VsCodeDoctorCommand
     {
         if (server.ValueKind != JsonValueKind.Object ||
             !server.TryGetProperty("command", out JsonElement command) ||
-            command.ValueKind != JsonValueKind.String || command.GetString() != "agentforge" ||
+            command.ValueKind != JsonValueKind.String || command.GetString() != "abi" ||
             !server.TryGetProperty("args", out JsonElement args) || args.ValueKind != JsonValueKind.Array ||
             args.GetArrayLength() != 1 || args[0].ValueKind != JsonValueKind.String ||
             args[0].GetString() != "mcp")
@@ -178,12 +191,12 @@ internal static class VsCodeDoctorCommand
         await output.WriteLineAsync("Provider/model: " + settings.Provider + " / " + settings.ModelId);
         if (settings.ModelId == "unconfigured-model")
         {
-            await output.WriteLineAsync("  Fix: agentforge setup (choose the model you intend to use in Copilot).");
+            await output.WriteLineAsync("  Fix: abi setup (choose the model you intend to use in Copilot).");
         }
 
         if (settings.Provider != BillingProvider.GitHubCopilot)
         {
-            await output.WriteLineAsync("  Fix: select GitHub Copilot in agentforge setup for a Copilot AI-credit forecast.");
+            await output.WriteLineAsync("  Fix: select GitHub Copilot in abi setup for a Copilot AI-credit forecast.");
         }
 
         if (settings.Provider == BillingProvider.GitHubCopilot)
@@ -214,7 +227,7 @@ internal static class VsCodeDoctorCommand
             return false;
         }
 
-        string executable = OperatingSystem.IsWindows() ? "agentforge.exe" : "agentforge";
+        string executable = OperatingSystem.IsWindows() ? "abi.exe" : "abi";
         foreach (string folder in environmentPath.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
         {
             if (File.Exists(Path.Combine(folder.Trim('"'), executable)))
