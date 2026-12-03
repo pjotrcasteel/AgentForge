@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/TokenBudget.Cloud/TokenBudget.Cloud.csproj" />
     <Project Path="src/TokenBudget.Domain/TokenBudget.Domain.csproj" />
     <Project Path="src/TokenBudget.Application/TokenBudget.Application.csproj" />
     <Project Path="src/TokenBudget.Provider.Codex/TokenBudget.Provider.Codex.csproj" />
@@ -13,6 +14,7 @@
     <Project Path="src/TokenBudget.Mcp/TokenBudget.Mcp.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/TokenBudget.Cloud.Tests/TokenBudget.Cloud.Tests.csproj" />
     <Project Path="tests/TokenBudget.Tests/TokenBudget.Tests.csproj" />
     <Project Path="tests/TokenBudget.Agent.Tests/TokenBudget.Agent.Tests.csproj" />
     <Project Path="tests/TokenBudget.Telemetry.Tests/TokenBudget.Telemetry.Tests.csproj" />

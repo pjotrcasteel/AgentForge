@@ -29,3 +29,38 @@ jobs:
           name: abi-dotnet10-tool-preview
           path: artifacts/*.nupkg
           if-no-files-found: error
+
+  cloud-container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build cloud container
+        run: docker build -f src/TokenBudget.Cloud/Dockerfile -t abi-cloud-ci .
+      - name: Verify container health and anonymous access rejection
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run -d --name abi-cloud-ci -p 127.0.0.1:8080:8080 \
+            -e Identity__TenantId=11111111-1111-1111-1111-111111111111 \
+            -e Identity__Audience=api://abi-fixture \
+            -e Identity__RequiredRole=Abi.Access \
+            -e Gateway__Endpoint=https://gateway.example.invalid/v1/responses \
+            -e Gateway__Scope=api://gateway.example.invalid/.default \
+            -e Gateway__ManagedIdentityClientId=22222222-2222-2222-2222-222222222222 \
+            -e Gateway__Model=fixture-model abi-cloud-ci
+          trap 'docker logs abi-cloud-ci; docker rm -f abi-cloud-ci' EXIT
+          ready=false
+          for attempt in $(seq 1 30); do
+            if curl --max-time 2 -fsS http://127.0.0.1:8080/health; then
+              ready=true
+              break
+            fi
+            if [ "$(docker inspect -f '{{.State.Running}}' abi-cloud-ci)" != true ]; then
+              echo "Cloud container exited before readiness."
+              exit 1
+            fi
+            sleep 1
+          done
+          test "$ready" = true
+          code=$(curl -sS -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8080/v1/budget/preflight -H 'Content-Type: application/json' -d '{}')
+          test "$code" = 401
