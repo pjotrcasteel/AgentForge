@@ -30,12 +30,14 @@ public sealed class ProviderBudgetAssessmentService(
             _ => BudgetUnit.ProviderQuotaUnits
         });
         BudgetSnapshot? quota = await budgetAdapter.GetBudgetAsync(request.Account, unit, cancellationToken);
+        DateTimeOffset now = DateTimeOffset.UtcNow;
         ProviderCostForecast cost = policy.Evaluate(estimate, request.Account, pricing, quota,
-            request.Policy, request.Assumptions, DateTimeOffset.UtcNow);
+            request.Policy, request.Assumptions, now);
         PromptScopeAssessment quality = scopeAdvisor.Assess(request.Plan.Plan, estimate, request.ImprovePrompt);
         IReadOnlyList<ModelCostAlternative> alternatives = pricingProvider is IProviderPricingCatalog catalog
             ? new ModelAlternativeAdvisor().FindCheaperModels(estimate.TokenCategories, pricing,
-                await catalog.ListAsync(cancellationToken), request.Assumptions)
+                await catalog.ListAsync(cancellationToken), request.Assumptions, DateTimeOffset.UtcNow,
+                request.Policy.MaxDataAge ?? TimeSpan.FromHours(24))
             : [];
         return new ProviderBudgetAssessment(estimate, cost, quality, alternatives);
     }
