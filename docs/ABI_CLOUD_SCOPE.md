@@ -14,6 +14,6 @@ An optional local CLI and local MCP integration remain useful for developer work
 
 ## Current state
 
-The existing engine, forecast receipts, reconciliation workflow, CLI, and local MCP integration are implemented locally. The product identity is ABI. Cloud deployment and remote MCP are not yet implemented. Real provider metering and measured savings require validation. Forecasts are advisory; ABI must not automatically execute development tasks or approve spending.
+The existing engine, forecast receipts, reconciliation workflow, CLI, and local MCP integration are implemented locally. The product identity is ABI. A first authenticated cloud host and stateless Responses gateway adapter are implemented in source; see [cloud preview](ABI_CLOUD_PREVIEW.md). Cloud deployment and remote MCP are not yet implemented. Real provider metering and measured savings require validation. Forecasts are advisory; ABI must not automatically execute development tasks or approve spending.
 
 Keep the public repository generic. Do not commit organization-specific infrastructure, repository details, credentials, or actual billing data.
