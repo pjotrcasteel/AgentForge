@@ -30,4 +30,4 @@ jobs:
             if curl -s http://127.0.0.1:10000/ >/dev/null; then break; fi
             sleep 1
           done
-          DEBT_TEST_STORAGE='UseDevelopmentStorage=true' dotnet run --project agents/technical-debt/src/TechnicalDebtAgent.csproj -c Release -- --storage-self-test
+          dotnet run --project agents/technical-debt/src/TechnicalDebtAgent.csproj -c Release -- --storage-self-test

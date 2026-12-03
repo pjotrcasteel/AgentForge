@@ -12,7 +12,8 @@ if (args is ["--self-test"])
 
 if (args is ["--storage-self-test"])
 {
-    await DurableSelfTest.RunStorageAsync(new BlobContainerClient(Required("DEBT_TEST_STORAGE"), "fixture-tasks"));
+    await DurableSelfTest.RunStorageAsync(new BlobContainerClient("UseDevelopmentStorage=true", $"fixture-tasks-{Guid.NewGuid():N}",
+        new BlobClientOptions(BlobClientOptions.ServiceVersion.V2023_11_03)));
     return;
 }
 
