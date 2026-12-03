@@ -35,6 +35,14 @@ The installer creates `.github/agents/agentforge.agent.md` and `.vscode/mcp.json
 
 5. Expand the tool call and confirm it was **AgentForge → preflight_task**, not an answer invented by the language model. The tool output should contain token P10/P50/P90, a provider budget decision and prompt-scope guidance. [VS Code documents this verification process](https://code.visualstudio.com/docs/agent-customization/mcp-servers).
 
+## Compare model prices during preflight
+
+If live Copilot pricing was explicitly enabled in setup, preflight reads the current model catalog once and compares the configured model against up to three lower-price candidates. The comparison uses the same estimated workload and billing unit. Stale, future-dated, incomplete and ambiguous model prices are excluded. If the configured model has no unambiguous current price, there is no savings comparison.
+
+For broad or underspecified tasks, AgentForge advises narrowing scope before considering a cheaper model. A lower modeled price is not proof of equivalent capability, tool support, context capacity, output quality or actual credits saved. The configured model and budget decision remain unchanged. No task is submitted and no model is automatically switched.
+
+Without pricing consent the workflow stays offline, and catalog price comparisons are unavailable.
+
 ## Optional real-account check
 
 After `agentforge setup`, run `agentforge copilot status` in the terminal. Confirm **yes** only if you want a live SDK request for model pricing and account quota information. No model is called to answer a prompt; AgentForge does not submit a task or start a session.
