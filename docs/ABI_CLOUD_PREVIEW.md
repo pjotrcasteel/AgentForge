@@ -22,6 +22,9 @@ Set these environment variables using the deployment's private configuration:
 | Gateway__ManagedIdentityClientId | User-assigned managed identity client GUID |
 | Gateway__Model | Approved model deployment name |
 | Gateway__MaxOutputTokens | Output bound, default 800, permitted range 128–2048 |
+| Persistence__Server | Approved Azure SQL server |
+| Persistence__Database | ABI database name |
+| Persistence__ManagedIdentityClientId | Explicit user-assigned managed identity for SQL |
 
 No provider defaults or API key fallback are supplied. Attach the configured user-assigned managed identity to the Azure workload, obtain approval for the Gateway connection and deployments, and install the approved private CA chain through the private deployment process. TLS verification remains enabled. No internal endpoints, CA certificates, IDs or organization-specific infrastructure are included.
 
@@ -47,8 +50,18 @@ Set allowAiReview to true only when the caller approves sending structured budge
 
 On throttling or provider rejection, return the deterministic forecast and a separate review status, with Retry-After seconds where available. No automatic replay of potentially billable POST requests is performed in this slice. A later retry policy must explicitly account for duplicate spend, backoff and an overall budget. Local rate limiting is per process, not a distributed spending cap.
 
+## Durable forecast and self-consumption evidence
+
+Apply `deploy/sql/001-cloud-forecast-ledger.sql` through a deployment identity before accepting requests. Grant the runtime managed identity only the required SELECT, INSERT and UPDATE permissions on the ledger table; no DDL or DELETE permission is required. Runtime connections are encrypted and validate the SQL server certificate. The host requires explicit SQL configuration, with no silent in-memory or SQLite fallback.
+
+Every valid preflight inserts the original metrics-only forecast before optional model invocation. Keys are derived from authenticated tenant ID, object ID and generated estimate ID; all reads and updates use all three keys. This is application-enforced isolation, not SQL row-level security. The ledger contains no plan, repository path, generated advice or credentials. Model/deployment names and authenticated identifiers are still private metadata.
+
+An opted-in model invocation starts in Pending state. Recorded means an outcome has been written, not necessarily that provider usage is known. Missing counters remain null. A failed initial write prevents model invocation. If the final write cannot be confirmed after an invocation, the response exposes ReviewOutcomeNotConfirmed and retains the returned review and metrics; the durable record may remain pending. A process crash or cancellation can also leave a pending record. Never automatically replay such an invocation or interpret its unknown cost as zero.
+
+`GET /v1/budget/forecasts/{estimateId}` returns the stored forecast and separate review metrics only for the authenticated caller; other callers receive 404. The health endpoint is a liveness check, not proof of SQL readiness. Storage does not authenticate caller-supplied price/balance snapshots or enforce a distributed spend cap. Requests are not globally deduplicated.
+
 ## Acceptance and outstanding work
 
 Offline contract tests cover identity scope, payload restrictions, response parsing, missing usage, consent, data minimization, failure isolation and billing-unit compatibility. CI also builds the container and checks anonymous access rejection. Real token issuance, role assignment, approved model invocation and private CA trust still require an authorized deployment acceptance test.
 
-No cloud persistence, distributed budget limits, remote MCP, marketplace registration, or organization-wide provider usage ingestion is implemented yet. Do not deploy to production before these controls and governance are approved. Reported reviewer usage is not persisted in this phase and does not establish actual cost or savings.
+Cloud SQL persistence and self-consumption evidence are now implemented. CI includes SQL Server integration tests of the exact schema and account isolation. Azure managed identity connectivity remains a deployment acceptance check. Distributed budget limits, remote MCP, marketplace registration, actual organizational provider ingestion, retention policy and verified savings remain outstanding. Do not deploy to production before required controls and governance are approved.

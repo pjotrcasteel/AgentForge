@@ -16,7 +16,7 @@ jobs:
       - name: Build
         run: dotnet build TokenBudget.slnx --no-restore -c Release -m:1
       - name: Test
-        run: dotnet test TokenBudget.slnx --no-build -c Release -m:1 --verbosity normal
+        run: dotnet test TokenBudget.slnx --no-build -c Release -m:1 --verbosity normal --filter 'TestCategory!=SqlIntegration'
       - name: Pack ABI tool
         run: dotnet pack src/TokenBudget.Cli/TokenBudget.Cli.csproj --no-build -c Release --output artifacts
       - name: Install packaged ABI tool
@@ -47,6 +47,9 @@ jobs:
             -e Gateway__Endpoint=https://gateway.example.invalid/v1/responses \
             -e Gateway__Scope=api://gateway.example.invalid/.default \
             -e Gateway__ManagedIdentityClientId=22222222-2222-2222-2222-222222222222 \
+            -e Persistence__Server=sql.example.invalid \
+            -e Persistence__Database=abi_fixture \
+            -e Persistence__ManagedIdentityClientId=33333333-3333-3333-3333-333333333333 \
             -e Gateway__Model=fixture-model abi-cloud-ci
           trap 'docker logs abi-cloud-ci; docker rm -f abi-cloud-ci' EXIT
           ready=false
@@ -64,3 +67,36 @@ jobs:
           test "$ready" = true
           code=$(curl -sS -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8080/v1/budget/preflight -H 'Content-Type: application/json' -d '{}')
           test "$code" = 401
+          code=$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/v1/budget/forecasts/11111111-1111-1111-1111-111111111111)
+          test "$code" = 401
+
+  sql-integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Test durable forecast isolation with SQL Server
+        shell: bash
+        run: |
+          set -euo pipefail
+          password="Aa9!$(openssl rand -hex 20)"
+          echo "::add-mask::$password"
+          docker run -d --name abi-sql-ci -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD="$password" -p 127.0.0.1:1433:1433 mcr.microsoft.com/mssql/server:2022-latest
+          trap 'docker logs --tail 50 abi-sql-ci; docker rm -f abi-sql-ci' EXIT
+          ready=false
+          for attempt in $(seq 1 60); do
+            if docker exec abi-sql-ci /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$password" -C -b -Q "SELECT 1"; then
+              ready=true
+              break
+            fi
+            if [ "$(docker inspect -f '{{.State.Running}}' abi-sql-ci)" != true ]; then
+              exit 1
+            fi
+            sleep 2
+          done
+          test "$ready" = true
+          docker exec abi-sql-ci /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$password" -C -b -Q "CREATE DATABASE abi_fixture"
+          export ABI_TEST_SQL_CONNECTION="Server=127.0.0.1,1433;Database=abi_fixture;User ID=sa;Password=$password;Encrypt=True;TrustServerCertificate=True;Connect Timeout=10"
+          dotnet test tests/TokenBudget.Cloud.Tests/TokenBudget.Cloud.Tests.csproj -c Release --filter 'TestCategory=SqlIntegration' --verbosity normal
