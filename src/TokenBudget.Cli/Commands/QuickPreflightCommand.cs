@@ -76,7 +76,7 @@ internal static partial class QuickPreflightCommand
         catch (Exception exception) when (exception is ArgumentException or IOException or InvalidDataException or
             UnauthorizedAccessException or FormatException or OverflowException)
         {
-            await output.WriteLineAsync("AgentForge: " + exception.Message);
+            await output.WriteLineAsync("ABI: " + exception.Message);
             return 1;
         }
     }
@@ -97,7 +97,7 @@ internal static partial class QuickPreflightCommand
 
         if (string.IsNullOrWhiteSpace(candidate) || candidate.StartsWith("--", StringComparison.Ordinal))
         {
-            throw new ArgumentException("Provide a task: agentforge preflight \"Refactor the lighting engine\".");
+            throw new ArgumentException("Provide a task: abi preflight \"Refactor the lighting engine\".");
         }
 
         if (allowFileInput && File.Exists(candidate))
