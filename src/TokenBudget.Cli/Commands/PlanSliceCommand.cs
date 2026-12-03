@@ -15,7 +15,7 @@ internal static class PlanSliceCommand
         {
             if (args.Length < 2 || !File.Exists(args[1]) || new FileInfo(args[1]).Length > 256 * 1024)
             {
-                throw new ArgumentException("Supply an existing plan file of at most 256 KiB: agentforge slice <plan.md> [--completed M1,M2].");
+                throw new ArgumentException("Supply an existing plan file of at most 256 KiB: abi slice <plan.md> [--completed M1,M2].");
             }
 
             CliOptions options = CliOptions.Parse(args, 2, "completed");
@@ -37,7 +37,7 @@ internal static class PlanSliceCommand
         }
         catch (Exception exception) when (exception is ArgumentException or IOException or UnauthorizedAccessException)
         {
-            await diagnostics.WriteLineAsync("AgentForge slice: " + exception.Message);
+            await diagnostics.WriteLineAsync("ABI slice: " + exception.Message);
             return 1;
         }
     }
