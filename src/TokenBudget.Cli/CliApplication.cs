@@ -26,6 +26,7 @@ internal static class CliApplication
             "mcp" when args.Length == 1 => AgentForgeMcpServer.RunAsync(),
             "vscode" => VsCodeIntegrationCommand.RunAsync(args),
             "preflight" or "check" => QuickPreflightCommand.RunAsync(args),
+            "slice" => PlanSliceCommand.RunAsync(args),
             "analyze" => AnalyzeCommand.RunAsync(args),
             "budget" => ProviderBudgetCommand.RunAsync(args),
             "copilot" when args.Length >= 2 && string.Equals(args[1], "balance", StringComparison.OrdinalIgnoreCase) =>
@@ -80,6 +81,7 @@ internal static class CliApplication
               agentforge preflight "Refactor the lighting engine"
               agentforge preflight <plan.md>           Read an existing prompt file
               agentforge preflight                     Enter a prompt interactively
+              agentforge slice <plan.md> [--completed M1,M2]  Produce a reviewable next-milestone packet
 
             Advanced commands:
               agentforge mcp                           Start read-only stdio MCP server (used by VS Code)
