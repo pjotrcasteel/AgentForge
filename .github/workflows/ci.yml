@@ -49,6 +49,18 @@ jobs:
             -e Gateway__ManagedIdentityClientId=22222222-2222-2222-2222-222222222222 \
             -e Gateway__Model=fixture-model abi-cloud-ci
           trap 'docker logs abi-cloud-ci; docker rm -f abi-cloud-ci' EXIT
-          curl --retry 20 --retry-connrefused --retry-delay 1 --max-time 5 -fsS http://127.0.0.1:8080/health
+          ready=false
+          for attempt in $(seq 1 30); do
+            if curl --max-time 2 -fsS http://127.0.0.1:8080/health; then
+              ready=true
+              break
+            fi
+            if [ "$(docker inspect -f '{{.State.Running}}' abi-cloud-ci)" != true ]; then
+              echo "Cloud container exited before readiness."
+              exit 1
+            fi
+            sleep 1
+          done
+          test "$ready" = true
           code=$(curl -sS -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8080/v1/budget/preflight -H 'Content-Type: application/json' -d '{}')
           test "$code" = 401
