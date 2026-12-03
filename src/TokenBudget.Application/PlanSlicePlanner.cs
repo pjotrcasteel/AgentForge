@@ -56,7 +56,13 @@ public sealed partial class PlanSlicePlanner
             $"Current execution scope: ONLY milestone {next.Id}. Do not start omitted milestones.\n" +
             "Completion is caller-reported, not independently verified. Preserve all tests, acceptance criteria, visual proof and approval gates. " +
             "Stop at required approval gates; report results and re-estimate the next slice separately.\n\n";
-        return new PlanSlice(next.Id, boundary + shared + "\n\n" + body, plan.Length);
+        string prompt = boundary + shared + "\n\n" + body;
+        if (prompt.Length > MaxPlanCharacters)
+        {
+            throw new ArgumentException("The generated packet exceeds the preflight limit; reduce shared context or the selected milestone.");
+        }
+
+        return new PlanSlice(next.Id, prompt, plan.Length);
     }
 
     private static List<Stage> ParseStages(string[] lines)
