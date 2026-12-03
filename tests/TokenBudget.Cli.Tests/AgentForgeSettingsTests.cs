@@ -88,7 +88,7 @@ public sealed class AgentForgeSettingsTests
             Assert.AreEqual(30_000m, settings.MonthlyAllowance);
             Assert.AreEqual(9_000m, settings.AlreadyUsed);
             Assert.IsTrue(settings.AllowLiveCopilotPricing);
-            StringAssert.Contains(output.ToString(), "agentforge \"Refactor the lighting engine\"");
+            StringAssert.Contains(output.ToString(), "abi \"Refactor the lighting engine\"");
         });
     }
 
@@ -125,7 +125,7 @@ public sealed class AgentForgeSettingsTests
 
     private static async Task WithStore(Func<AgentForgeSettingsStore, Task> test)
     {
-        string directory = Path.Combine(Path.GetTempPath(), "agentforge-settings-" + Guid.NewGuid().ToString("N"));
+        string directory = Path.Combine(Path.GetTempPath(), "abi-settings-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         try
         {
