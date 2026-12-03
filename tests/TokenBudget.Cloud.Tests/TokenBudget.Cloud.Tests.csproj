@@ -5,5 +5,6 @@
     <PackageReference Include="MSTest.TestAdapter" />
     <PackageReference Include="MSTest.TestFramework" />
     <ProjectReference Include="../../src/TokenBudget.Cloud/TokenBudget.Cloud.csproj" />
+    <None Include="../../deploy/sql/001-cloud-forecast-ledger.sql" Link="001-cloud-forecast-ledger.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
