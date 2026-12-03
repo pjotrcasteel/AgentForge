@@ -36,6 +36,11 @@ public sealed class CloudBudgetService(AnalyzePlanService analyzer, IGatewayRevi
             BillingProvider.ChatGptSubscription => ExecutionTarget.ChatGptWork,
             _ => throw new ArgumentException("Unsupported provider.")
         };
+        if (request.Pricing is { } pricing && !IsCompatiblePricing(request.Provider, pricing))
+        {
+            throw new ArgumentException("Pricing mode and unit must match the requested provider.");
+        }
+
         var account = new ProviderAccount(request.Provider, subject);
         BudgetUnit unit = request.Pricing?.Unit ?? (request.Provider switch
         {
@@ -93,4 +98,10 @@ public sealed class CloudBudgetService(AnalyzePlanService analyzer, IGatewayRevi
 
         return new CloudBudgetResult(assessment, review);
     }
+    private static bool IsCompatiblePricing(BillingProvider provider, ModelPricing pricing) => provider switch
+    {
+        BillingProvider.GitHubCopilot => pricing.Mode == BillingMode.MeteredAiCredits && pricing.Unit == BudgetUnit.GitHubAiCredits,
+        BillingProvider.OpenAiApi or BillingProvider.AnthropicApi => pricing.Mode == BillingMode.ApiUsd && pricing.Unit == BudgetUnit.Usd,
+        _ => false
+    };
 }
