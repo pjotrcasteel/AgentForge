@@ -36,7 +36,7 @@ public sealed class PromptScopeAdvisor
         if (generateImprovedPrompt)
         {
             var result = new StringBuilder();
-            result.AppendLine("# Execution contract (AgentForge suggested)");
+            result.AppendLine("# Execution contract (ABI suggested)");
             result.AppendLine("Execute the ORIGINAL REQUIREMENTS below without dropping any dependencies, acceptance criteria or approval gates.");
             if (broad)
             {
