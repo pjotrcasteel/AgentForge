@@ -108,6 +108,15 @@ public sealed class PlanSliceTests
     }
 
     [TestMethod]
+    public void CandidateCannotExceedPreflightCharacterLimit()
+    {
+        string plan = Shared + First;
+        plan += new string('x', 64_000 - plan.Length);
+
+        Assert.ThrowsExactly<ArgumentException>(() => new PlanSlicePlanner().CreateNext(plan, []));
+    }
+
+    [TestMethod]
     public async Task CliWritesOnlyCandidateToStandardOutputAndDoesNotChangeSource()
     {
         string path = Path.GetTempFileName();
