@@ -37,14 +37,30 @@ internal static class SetupCommand
             DateTimeOffset? observed = null;
             if (provider == BillingProvider.GitHubCopilot)
             {
-                allowance = await ReadWholeCreditsAsync(input, output, "Monthly AI-credit allowance",
-                    previous.MonthlyAllowance);
-                consumed = await ReadWholeCreditsAsync(input, output, "Already used AI credits",
-                    previous.AlreadyUsed);
+                bool sameAccount = previous.Provider == provider &&
+                    string.Equals(previous.AccountId, account, StringComparison.Ordinal);
+                var allowanceInput = await ReadWholeCreditsAsync(input, output, "Monthly AI-credit allowance",
+                    sameAccount ? previous.MonthlyAllowance : null);
+                var consumedInput = await ReadWholeCreditsAsync(input, output, "Already used AI credits",
+                    sameAccount ? previous.AlreadyUsed : null);
+                allowance = allowanceInput.Value;
+                consumed = consumedInput.Value;
                 livePricing = await ReadConsentAsync(input, output,
                     "Use the local Copilot SDK for current model prices on each preflight?",
-                    previous.AllowLiveCopilotPricing);
-                observed = allowance.HasValue || consumed.HasValue ? DateTimeOffset.UtcNow : null;
+                    sameAccount && previous.AllowLiveCopilotPricing);
+
+                if (allowance.HasValue || consumed.HasValue)
+                {
+                    if (!allowanceInput.Entered && !consumedInput.Entered)
+                    {
+                        observed = sameAccount ? previous.BalanceObservedAt : null;
+                    }
+                    else if ((allowanceInput.Entered || allowance is null) && (consumedInput.Entered || consumed is null))
+                    {
+                        observed = DateTimeOffset.UtcNow;
+                    }
+                    // Mixing an old value with a new one does not establish a fresh joint observation.
+                }
             }
 
             var settings = new AgentForgeSettings(provider, model, account, allowance, consumed, livePricing, observed);
@@ -68,22 +84,15 @@ internal static class SetupCommand
         return string.IsNullOrWhiteSpace(typed) ? defaultValue : typed.Trim();
     }
 
-    private static async Task<decimal?> ReadWholeCreditsAsync(TextReader input, TextWriter output,
+    private static async Task<(decimal? Value, bool Entered)> ReadWholeCreditsAsync(TextReader input, TextWriter output,
         string question, decimal? existing)
     {
         string fallback = existing?.ToString("0", CultureInfo.InvariantCulture) ?? "unknown";
-        string entered = await ReadAsync(input, output, question + " (digits only; no thousands separators)", fallback);
-        if (string.Equals(entered, "unknown", StringComparison.OrdinalIgnoreCase))
-        {
-            return null;
-        }
-
-        if (!long.TryParse(entered, NumberStyles.None, CultureInfo.InvariantCulture, out long credits) || credits < 0)
-        {
-            throw new ArgumentException("Enter nonnegative whole AI credits without separators, e.g. 30000.");
-        }
-
-        return credits;
+        await output.WriteAsync($"{question} (digits only; no thousands separators) [{fallback}]: ");
+        string? typed = await input.ReadLineAsync();
+        return string.IsNullOrWhiteSpace(typed)
+            ? (existing, false)
+            : (CopilotBalanceCommand.ParseCredits(typed), true);
     }
 
     private static async Task<bool> ReadConsentAsync(TextReader input, TextWriter output, string question, bool previous)
