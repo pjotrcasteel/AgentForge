@@ -12,7 +12,7 @@ internal static class SelfTest
         using var client = new HttpClient(handler);
         var gateway = new ResponsesGateway(client, new Uri("https://example.invalid/openai/v1/responses"), "fixture-model", _ => Task.FromResult("test-token"));
         var result = await FixtureInvestigator.RunAsync(gateway, CancellationToken.None);
-        if (result != new FixtureResult(1, 2) || handler.Calls != 3)
+        if (result.EvidenceCount != 1 || result.Turns != 2 || handler.Calls != 3)
         {
             throw new InvalidOperationException("Expected one retry, one tool call and a verified citation.");
         }
